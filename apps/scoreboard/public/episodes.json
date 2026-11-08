@@ -1,0 +1,61 @@
+[
+  {
+    "id": "example-episode",
+    "title": "Example episode",
+    "format": "3v3",
+    "start": "00:02:07:00",
+    "end": "00:04:20:46",
+    "opponent": [
+      { 
+        "pokemon": "Voltorb", 
+        "timestamp": "00:02:10:04" 
+      },
+      { 
+        "pokemon": "Voltorb", 
+        "timestamp": "00:02:32:13", 
+        "state": "defeated" 
+      },
+      { 
+        "pokemon": "Pikachu", 
+        "timestamp": "00:02:42:53" 
+      },
+      { 
+        "pokemon": "Pikachu", 
+        "timestamp": "00:03:07:38",
+        "state": "defeated"
+      },
+      { 
+        "pokemon": "Raichu", 
+        "timestamp": "00:03:17:41" 
+      },
+      { 
+        "pokemon": "Raichu", 
+        "timestamp": "00:04:14:03",
+        "state": "defeated" 
+      }
+    ],
+    "player": [
+      { 
+        "pokemon": "Growlithe", 
+        "timestamp": "00:02:13:31" 
+      },
+      { 
+        "pokemon": "Delibird", 
+        "timestamp": "00:02:40:28" 
+      },
+      {
+        "pokemon": "Growlithe",
+        "timestamp": "00:013:15:18"
+      },
+      {
+        "pokemon": "Growlithe",
+        "timestamp": "00:03:49:30",
+        "state": "defeated"
+      },
+      {
+        "pokemon": "Electabuzz",
+        "timestamp": "00:03:54:18"
+      }
+    ]
+  }
+]
