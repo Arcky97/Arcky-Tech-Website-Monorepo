@@ -178,12 +178,16 @@ export default function GoalModal({ isVisible, onClose }: GoalModalProps) {
     field: EditableField,
     value: string | number
   ) => {
+    // InputNumber always reports changes as a formatted string, so numeric
+    // fields must be converted back to numbers before they're persisted.
+    const parsedValue = field === "name" ? value : Number(value);
+
     setGoals(prev =>
       prev.map(goal =>
         goal.uid === uid
           ? {
               ...goal,
-              [field]: value
+              [field]: parsedValue
             }
           : goal
       )

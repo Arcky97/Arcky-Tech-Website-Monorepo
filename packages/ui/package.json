@@ -6,6 +6,6 @@
   "module": "index.ts",
   "dependencies": {
     "photoswipe": "^5.4.4",
-    "framer-motion": "^13.4.6"
+    "framer-motion": "^14.14.0"
   }
 }
