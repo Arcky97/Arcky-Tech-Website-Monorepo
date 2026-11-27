@@ -40,12 +40,22 @@
         "timestamp": "00:02:13:31" 
       },
       { 
-        "pokemon": "Delibird", 
-        "timestamp": "00:02:40:28" 
+        "pokemon": "Growlithe", 
+        "timestamp": "00:02:16:31",
+        "state": "idle"
+      },
+      { 
+        "pokemon": "Electabuzz", 
+        "timestamp": "00:02:18:28" 
+      },
+      { 
+        "pokemon": "Electabuzz", 
+        "timestamp": "00:03:11:28",
+        "state": "idle"
       },
       {
         "pokemon": "Growlithe",
-        "timestamp": "00:013:15:18"
+        "timestamp": "00:03:15:18"
       },
       {
         "pokemon": "Growlithe",

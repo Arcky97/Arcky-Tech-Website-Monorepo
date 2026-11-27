@@ -79,7 +79,7 @@ export default function VideoDetailsModal({
   playlists: YoutubePlaylist[],
   onGoalProfileChange: (
     videoId: string,
-    goalProfileId: number
+    goalProfileId: number | null
   ) => void;
 }) {
   const queryClient = useQueryClient();
@@ -120,7 +120,7 @@ export default function VideoDetailsModal({
   const updateVideoMutation = useMutation({
     mutationFn: (vars: { 
       videoId: string, 
-      goalProfileId: number
+      goalProfileId: number | null
     }) =>
       apiFetch(
         `/api/youtube/videos/${vars.videoId}`, 
@@ -145,7 +145,7 @@ export default function VideoDetailsModal({
             video.videoId === vars.videoId 
               ? { 
                   ...video, 
-                  goalProfileId: video.goalProfileId 
+                  goalProfileId: vars.goalProfileId 
                 } 
               : video
           )
@@ -469,17 +469,15 @@ export default function VideoDetailsModal({
 
                     setGoalProfileId(newGoalProfileId);
 
-                    if (newGoalProfileId !== null) {
-                      onGoalProfileChange(
-                        videoId,
-                        newGoalProfileId
-                      );
+                    onGoalProfileChange(
+                      videoId,
+                      newGoalProfileId
+                    );
 
-                      updateVideoMutation.mutate({
-                        videoId,
-                        goalProfileId: newGoalProfileId
-                      });
-                    }
+                    updateVideoMutation.mutate({
+                      videoId,
+                      goalProfileId: newGoalProfileId
+                    });
                   }}
                   options={goalProfilesQuery.data.map(
                     profile => ({ 
