@@ -27,6 +27,12 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const router = useRouter();
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [sessionUser, setSessionUser] = useState<SessionUser | null>(null);
+  const [googleAuthStatus, setGoogleAuthStatus] = useState<AuthStatus>("checking");
+  const [googleAccountId, setGoogleAccountId] = useState<string | null>(null); 
+  const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
+
+  const isFinanceRoute = 
+    pathname === "/finance" || pathname.startsWith("/finance/");
 
   useEffect(() => {
     async function loadSession() {
@@ -48,6 +54,57 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
 
     loadSession();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadGoogleSession() {
+      try {
+        const response = await fetch("/api/auth/google/me", {
+          cache: "no-store"
+        });
+
+        if (response.status === 401) {
+          if (!cancelled) {
+            setGoogleAccountId(null);
+            setGoogleAuthStatus("signed-out");
+          }
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error("Unable to load Google session.");
+        }
+
+        const data = await response.json() as {
+          user?: { googleAccountId?: string };
+        };
+
+        const id = data.user?.googleAccountId;
+
+        if (!id || !/^[1-9]\d*$/.test(id)) {
+          throw new Error("Google session returned an invalid account ID.");
+        }
+
+        if (!cancelled) {
+          setGoogleAccountId(id);
+          setGoogleAuthStatus("signed-in");
+        }
+      } catch (error) {
+        console.error(error);
+
+        if (!cancelled) {
+          setGoogleAuthError("Unable to check your Google session.");
+        }
+      }
+    }
+
+    loadGoogleSession();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const channelId = sessionUser?.youtube?.channelId;

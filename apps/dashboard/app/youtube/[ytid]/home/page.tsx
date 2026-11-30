@@ -139,20 +139,6 @@ export default function YoutubeHome() {
 
 	const initialSyncMessage = initialSyncQuery.data?.message ?? "Preparing your YouTube data";
 
-	console.debug("[YoutubeHome] shouldShowLoading:", shouldShowLoading, {
-		hasInitialSyncJob,
-		initialBackfillActive,
-		initialSyncQueryIsLoading: initialSyncQuery.isLoading,
-		channelSnapshotQueryIsLoading: channelSnapshotQuery.isLoading,
-		videosLast28DaysQueryIsLoading: videosLast28DaysQuery.isLoading,
-		hasChannelData: !!channelQuery.data,
-		hasChannelSnapshotData: !!channelSnapshotQuery.data,
-		hasVideosLast28DaysData: !!videosLast28DaysQuery.data,
-		hasLatestVideosData: !!LatestVideosAndShortsQuery.data,
-		hasPlaylistsData: !!playlistsQuery.data,
-		playlistsLength: playlistsQuery.data?.length
-	});
-
 	return (
 		<>
 			<LoadingOverlay
