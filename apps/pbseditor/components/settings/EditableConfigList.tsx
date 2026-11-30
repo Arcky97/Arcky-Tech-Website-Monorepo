@@ -1,4 +1,3 @@
-import { defaultDefinitions } from "@/config/defaultDefinitions";
 import { EditableConfigListProps } from "@/types/props/editable-config-list.type";
 import { useT } from "next-i18next/client";
 import { useState } from "react";

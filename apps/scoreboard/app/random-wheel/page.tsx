@@ -93,7 +93,7 @@ export default function RandomWheel() {
     );
 
     return () => clearTimeout(timer);
-  }, [showContent, showBossWheel, generationSpinToken, isSpinningGeneration]);
+  }, [showContent, showBossWheel, generationSpinToken, isSpinningGeneration, handleSpinGeneration]);
 
   useEffect(() => {
     if (!showBossWheel || bossSpinToken > 0 || isSpinningBoss) {
@@ -106,7 +106,7 @@ export default function RandomWheel() {
     );
 
     return () => clearTimeout(timer);
-  }, [showBossWheel, bossSpinToken, isSpinningBoss]);
+  }, [showBossWheel, bossSpinToken, isSpinningBoss, handleSpinBoss]);
 
   const bossOptions: WheelOption[] = useMemo(() => {
     if (!selectedGeneration) return [];
