@@ -31,13 +31,18 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const [googleAccountId, setGoogleAccountId] = useState<string | null>(null); 
   const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
 
-  const isFinanceRoute = 
-    pathname === "/finance" || pathname.startsWith("/finance/");
+  const isYoutubeRoute =
+    pathname.startsWith("/youtube/");
 
+  const isFinanceRoute = 
+    pathname.startsWith("/finance/");
+
+  // Youtube Auth check
   useEffect(() => {
+    if (!isYoutubeRoute) return;
     async function loadSession() {
       try {
-        const response = await fetch("/api/auth/me");
+        const response = await fetch("/api/auth/youtube/me");
 
         if (!response.ok) {
           setAuthStatus("signed-out");
@@ -54,9 +59,12 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
 
     loadSession();
-  }, []);
+  }, [isYoutubeRoute]);
 
+  // Finance Auth check
   useEffect(() => {
+    if (!isFinanceRoute) return;
+
     let cancelled = false;
 
     async function loadGoogleSession() {
@@ -105,13 +113,15 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isFinanceRoute]);
 
   const channelId = sessionUser?.youtube?.channelId;
   const lastRefreshCheck = useRef(0);
 
+  // Youtube Sync handler
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
+    if (!isYoutubeRoute) return;
     if (authStatus !== "signed-in" || !channelId) return;
 
     // The server only queues a job when stored data predates today, so repeated checks are cheap.
@@ -139,11 +149,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     refreshIfStale();
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
-  }, [authStatus, channelId, router]);
+  }, [authStatus, channelId, isYoutubeRoute, router]);
+
 
   useEffect(() => {
     if (
-      authStatus === "checking" ||
       pathname === "/access-denied" ||
       pathname === "/coming-soon"
     ) {
@@ -152,47 +162,87 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
     const pathParts = pathname.split("/").filter(Boolean);
 
-    if (pathname === "/") {
-      if (authStatus === "signed-in" && channelId) {
-        const initialSyncJobId = searchParams.get("initialSyncJobId");
-        const initialSyncSearch = initialSyncJobId
-          ? `?initialSyncJobId=${encodeURIComponent(initialSyncJobId)}`
-          : "";
-        router.replace(`/youtube/${channelId}/home${initialSyncSearch}`);
+    if (isFinanceRoute) {
+      if (googleAuthStatus === "checking" || googleAuthError) return;
+
+      if (googleAuthStatus === "signed-out" || !googleAccountId) {
+        router.replace("/");
+        return;
       }
+
+      if (pathname === "/finance") {
+        router.replace(`/finance/${googleAccountId}/home`);
+        return;
+      }
+
+      if (pathParts[1] !== googleAccountId) {
+        router.replace(
+          `/access-denied?redirect=${encodeURIComponent(
+            `/finance/${googleAccountId}/home`
+          )}`
+        );
+        return;
+      }
+
+      if (pathParts.length === 2) {
+        router.replace(`/finance/${googleAccountId}/home`);
+      }
+
       return;
     }
 
-    const isYoutubeRoute = pathname === "/youtube" || pathParts.length > 0;
+    if (isYoutubeRoute) {
+      if (authStatus === "checking") return;
 
-    if (!isYoutubeRoute) return;
+      if (authStatus === "signed-out" || !channelId) {
+        router.replace("/");
+        return;
+      }
 
-    if (authStatus === "signed-out" || !channelId) {
-      router.replace("/");
+      if (pathname === "/youtube") {
+        const jobId = searchParams.get("initialSyncJobId");
+        const query = jobId
+          ? `?initialSyncJobId=${encodeURIComponent(jobId)}`
+          : "";
+
+        router.replace(`/youtube/${channelId}/home${query}`);
+        return;
+      }
+
+      if (pathParts[1] !== channelId) {
+        router.replace(
+          `/access-denied?redirect=${encodeURIComponent(
+            `/youtube/${channelId}/home`
+          )}`
+        );
+        return;
+      }
+
+      if (pathParts.length === 2) {
+        router.replace(`/youtube/${channelId}/home`);
+      }
+
       return;
     }
-
-    if (pathname === "/youtube") {
-      router.replace(`/youtube/${channelId}/home`);
-      return;
-    }
-
-    if (pathParts[0] !== "youtube" || pathParts[1] !== channelId) {
-      router.replace(`/access-denied?redirect=${encodeURIComponent(`/youtube/${channelId}/home`)}`);
-      return;
-    }
-
-    if (pathParts.length === 2) {
-      router.replace(`/youtube/${channelId}/home`);
-    }
-  }, [authStatus, channelId, pathname, router, searchParams]);
+  }, [
+    authStatus, 
+    channelId, 
+    googleAccountId,
+    googleAuthError,
+    googleAuthStatus,
+    isYoutubeRoute,
+    isFinanceRoute,
+    pathname, 
+    router, 
+    searchParams
+  ]);
 
   function handleLogin() {
     setAuthStatus("logging-in");
 
     // full navigation required: server route redirects to the external OAuth provider
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/api/auth/login?provider=youtube&redirect=/");
+    window.location.assign("/api/auth/youtube/login?redirect=/youtube");
   }
 
   function handleChangeAccount() {
@@ -200,14 +250,14 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
     // full navigation required: server route redirects to the external OAuth provider
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.assign("/api/auth/login?provider=youtube&redirect=/&account=change");
+    window.location.assign("/api/auth/youtube/login?redirect=/youtube&account=change");
   }
 
   async function handleLogout() {
     setAuthStatus("logging-out");
 
     try {
-      const response = await fetch("/api/auth/logout", {
+      const response = await fetch("/api/auth/youtube/logout", {
         method: "POST",
         credentials: "include"
       });
@@ -225,6 +275,31 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
   }
 
+  function handleGoogleLogin() {
+    setGoogleAuthStatus("logging-in");
+    window.location.assign("/api/auth/google/login")
+  }
+
+  async function handleGoogleLogout() {
+    setGoogleAuthStatus("logging-out");
+
+    try {
+      const response = await fetch("/api/auth/google/logout", {
+        method: "POST"
+      });
+
+      if (!response.ok) {
+        throw new Error("Google logout failed.");
+      }
+
+      window.location.assign("/finance");
+    } catch (error) {
+      console.error(error);
+      setGoogleAuthStatus("signed-in");
+      setGoogleAuthError("Unable to sign out. Please try again.");
+    }
+  }
+
   return (
     <CookieConsentProvider>
       <QueryClientWrapper>
@@ -234,12 +309,20 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
               variant: "dashboard",
               enableShrink: false,
               routes,
-              auth: {
-                status: authStatus,
-                onLogin: handleLogin,
-                onLogout: handleLogout,
-                onChangeAccount: handleChangeAccount
-              }
+              auth: isFinanceRoute 
+                ? {
+                    status: googleAuthStatus,
+                    onLogin: handleGoogleLogin,
+                    onLogout: handleGoogleLogout
+                  } 
+                : isYoutubeRoute 
+                  ? {
+                      status: authStatus,
+                      onLogin: handleLogin,
+                      onLogout: handleLogout,
+                      onChangeAccount: handleChangeAccount
+                    }
+                  : undefined
             }}
           >
             <div className="relative flex min-h-[calc(100dvh-48px)]">
@@ -248,7 +331,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 ref={mainRef}
                 className="flex min-w-0 flex-1 flex-col bg-gray-900"
               >
-                {sessionUser && <DashboardNav user={sessionUser}/>}
+                {!isFinanceRoute && sessionUser && (
+                  <DashboardNav user={sessionUser}/>
+                )}
                 <div className="hidden lg:block flex-1 px-2">
                   {children}
                 </div>

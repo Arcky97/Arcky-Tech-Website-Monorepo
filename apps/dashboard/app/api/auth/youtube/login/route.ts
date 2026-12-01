@@ -4,10 +4,11 @@ import { NextResponse } from "next/server";
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const requestedRedirect = requestUrl.searchParams.get("redirect");
-  const redirect = requestedRedirect === "/" ? requestedRedirect : "/";
+  const redirect = requestedRedirect === "/youtube" ? "/youtube" : "/";
   const account = requestUrl.searchParams.get("account") === "change" ? "change" : undefined;
+  const consent = requestUrl.searchParams.get("consent") === "1";
   const response = await fetch(
-    `${env.API_BASE_URL}/v1/auth/youtube/login?redirect=${encodeURIComponent(redirect)}${account ? `&account=${account}` : ""}`,
+    `${env.API_BASE_URL}/v1/auth/youtube/login?redirect=${encodeURIComponent(redirect)}${account ? `&account=${account}` : ""}${consent ? "&consent=1" : ""}`,
     {
     headers: {
       "x-api-key": env.API_KEY_WEBSITE!

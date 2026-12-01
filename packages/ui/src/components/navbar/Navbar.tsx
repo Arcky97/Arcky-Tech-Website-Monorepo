@@ -25,7 +25,7 @@ export type NavbarProps = {
   hasSidenav?: boolean;
   isSidebarOpen?: boolean;
   onToggleSideNav?: () => void;
-  auth?: NavbarAuth
+  auth?: NavbarAuth;
 }
 
 export function Navbar({ variant = "web", enableShrink, hasSidenav, isSidebarOpen, onToggleSideNav, routes, auth }: NavbarProps) {
