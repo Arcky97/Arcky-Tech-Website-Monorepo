@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { forwardCookies, googleApi, isSameOrigin } from "../proxy";
+import { forwardCookies, googleApi } from "../proxy";
+import { isSameOrigin } from "../origin";
+import { publicEnv } from "@/config/env.public";
 
 export async function POST(request: Request) {
-  if (!isSameOrigin(request)) {
+  if (!isSameOrigin(request, publicEnv.DASHBOARD_URL, process.env.NODE_ENV === "production")) {
     return NextResponse.json(
       { success: false, message: "Invalid request origin." },
       { status: 403 }
