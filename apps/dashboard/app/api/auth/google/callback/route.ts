@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
+import { publicEnv } from "@/config/env.public";
+import { getDashboardOrigin } from "../origin";
 import { forwardCookies, googleApi } from "../proxy";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
 
   if (url.searchParams.has("error")) {
-    return NextResponse.redirect(new URL("/finance?auth=cancelled", url));
+    const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, process.env.NODE_ENV === "production");
+    return NextResponse.redirect(new URL("/finance?auth=cancelled", origin));
   }
 
   const code = url.searchParams.get("code");
@@ -33,7 +36,8 @@ export async function GET(request: Request) {
     return response;
   }
 
-  const response = NextResponse.redirect(new URL("/finance", url));
+  const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, process.env.NODE_ENV === "production");
+  const response = NextResponse.redirect(new URL("/finance", origin));
   forwardCookies(upstream, response);
   return response;
 }
