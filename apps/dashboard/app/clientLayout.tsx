@@ -269,7 +269,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       setAuthStatus("signed-out");
       // full reload required to clear all client-side session state
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-      window.location.assign("/");
+      window.location.assign("/youtube");
     } catch {
       setAuthStatus("signed-in");
     }
@@ -285,7 +285,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
     try {
       const response = await fetch("/api/auth/google/logout", {
-        method: "POST"
+        method: "POST",
+        credentials: "include"
       });
 
       if (!response.ok) {
