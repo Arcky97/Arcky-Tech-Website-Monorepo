@@ -35,7 +35,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     pathname.startsWith("/youtube/");
 
   const isFinanceRoute = 
-    pathname.startsWith("/finance/");
+    pathname === "/finance" || pathname.startsWith("/finance/");
 
   // Youtube Auth check
   useEffect(() => {
@@ -86,12 +86,12 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         }
 
         const data = await response.json() as {
-          user?: { googleAccountId?: string };
+          user?: { publicId?: string };
         };
 
-        const id = data.user?.googleAccountId;
+        const id = data.user?.publicId;
 
-        if (!id || !/^[1-9]\d*$/.test(id)) {
+        if (!id || !/^[a-f0-9]{32}$/.test(id)) {
           throw new Error("Google session returned an invalid account ID.");
         }
 
@@ -166,11 +166,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       if (googleAuthStatus === "checking" || googleAuthError) return;
 
       if (googleAuthStatus === "signed-out" || !googleAccountId) {
-        router.replace("/");
+        if (pathParts.length !== 1) router.replace("/finance");
         return;
       }
 
-      if (pathname === "/finance") {
+      if (pathParts.length === 1) {
         router.replace(`/finance/${googleAccountId}/home`);
         return;
       }
