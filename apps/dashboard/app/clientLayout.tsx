@@ -40,25 +40,46 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   // Youtube Auth check
   useEffect(() => {
     if (!isYoutubeRoute) return;
+    let cancelled = false;
+    let requestId = 0;
+
     async function loadSession() {
+      const currentRequest = ++requestId;
       try {
         const response = await fetch("/api/auth/youtube/me");
+        if (cancelled || currentRequest !== requestId) return;
 
         if (!response.ok) {
+          setSessionUser(null);
           setAuthStatus("signed-out");
           return;
         }
 
         const data = await response.json() as { user?: SessionUser };
+        if (cancelled || currentRequest !== requestId) return;
         setSessionUser(data.user ?? null);
         setAuthStatus("signed-in");
       } catch (error) {
+        if (cancelled || currentRequest !== requestId) return;
+        setSessionUser(null);
         setAuthStatus("signed-out");
         console.log(error);
       }
     }
 
+    function handlePageShow(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      setAuthStatus("checking");
+      void loadSession();
+    }
+
     loadSession();
+    window.addEventListener("pageshow", handlePageShow);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener("pageshow", handlePageShow);
+    };
   }, [isYoutubeRoute]);
 
   // Finance Auth check
@@ -66,18 +87,20 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     if (!isFinanceRoute) return;
 
     let cancelled = false;
+    let requestId = 0;
 
     async function loadGoogleSession() {
+      const currentRequest = ++requestId;
       try {
         const response = await fetch("/api/auth/google/me", {
           cache: "no-store"
         });
+        if (cancelled || currentRequest !== requestId) return;
 
         if (response.status === 401) {
-          if (!cancelled) {
-            setGoogleAccountId(null);
-            setGoogleAuthStatus("signed-out");
-          }
+          setGoogleAccountId(null);
+          setGoogleAuthError(null);
+          setGoogleAuthStatus("signed-out");
           return;
         }
 
@@ -95,23 +118,32 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
           throw new Error("Google session returned an invalid account ID.");
         }
 
-        if (!cancelled) {
+        if (!cancelled && currentRequest === requestId) {
           setGoogleAccountId(id);
+          setGoogleAuthError(null);
           setGoogleAuthStatus("signed-in");
         }
       } catch (error) {
+        if (cancelled || currentRequest !== requestId) return;
         console.error(error);
 
-        if (!cancelled) {
-          setGoogleAuthError("Unable to check your Google session.");
-        }
+        setGoogleAuthError("Unable to check your Google session. Please refresh the page.");
       }
     }
 
+    function handlePageShow(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      setGoogleAuthStatus("checking");
+      setGoogleAuthError(null);
+      void loadGoogleSession();
+    }
+
     loadGoogleSession();
+    window.addEventListener("pageshow", handlePageShow);
 
     return () => {
       cancelled = true;
+      window.removeEventListener("pageshow", handlePageShow);
     };
   }, [isFinanceRoute]);
 
@@ -332,6 +364,9 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 ref={mainRef}
                 className="flex min-w-0 flex-1 flex-col bg-gray-900"
               >
+                {isFinanceRoute && googleAuthError && (
+                  <p role="alert" className="p-2 text-red-400">{googleAuthError}</p>
+                )}
                 {!isFinanceRoute && sessionUser && (
                   <DashboardNav user={sessionUser}/>
                 )}
