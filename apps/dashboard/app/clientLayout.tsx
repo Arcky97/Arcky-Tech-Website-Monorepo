@@ -32,7 +32,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   const [googleAuthError, setGoogleAuthError] = useState<string | null>(null);
 
   const isYoutubeRoute =
-    pathname.startsWith("/youtube/");
+    pathname === "/youtube" || pathname.startsWith("/youtube/");
 
   const isFinanceRoute = 
     pathname === "/finance" || pathname.startsWith("/finance/");
@@ -195,11 +195,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       if (authStatus === "checking") return;
 
       if (authStatus === "signed-out" || !channelId) {
-        router.replace("/");
+        if (pathParts.length !== 1) router.replace("/youtube");
         return;
       }
 
-      if (pathname === "/youtube") {
+      if (pathParts.length === 1) {
         const jobId = searchParams.get("initialSyncJobId");
         const query = jobId
           ? `?initialSyncJobId=${encodeURIComponent(jobId)}`
