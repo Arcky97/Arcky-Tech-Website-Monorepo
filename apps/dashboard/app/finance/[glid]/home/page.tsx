@@ -1,5 +1,4 @@
 "use client";
-
 import { apiFetch } from "@/lib/apiFetch";
 import { financeKeys } from "@/queries/finance";
 import { useParams } from "next/navigation";
@@ -24,6 +23,7 @@ type ItemFields = Pick<ItemInput, EditableField>
 
 type ItemInput = {
   uid: string;
+  itemId?: string;
   name: string;
   type: "income" | "expense"
   amountMinor: number;
@@ -77,15 +77,16 @@ export default function FinanceHome() {
 
 
   const itemQuery = useQuery({
-    querykey: financeKeys.financeItems(),
+    queryKey: financeKeys.financeItems(),
     queryFn: () => apiFetch<FinanceItem[]>("/api/finance")
   });
 
   useEffect(() => {
-    if (itemQuery.data || initializedRef.current) return;
+    if (!itemQuery.data || initializedRef.current) return;
 
     const loadedItems: ItemInput[] = itemQuery.data.map(item => ({
       uid: crypto.randomUUID(),
+      itemId: item.itemId,
       name: item.name,
       type: item.type,
       amountMinor: item.amountMinor,
@@ -97,7 +98,7 @@ export default function FinanceHome() {
     originalItemsRef.current = {};
     lastSavedItemsRef.current = {};
     loadedItems.forEach(item => {
-      const fields = extractfields(goal);
+      const fields = extractFields(item);
       originalItemsRef.current[item.uid] = fields;
       lastSavedItemsRef.current[item.uid] = fields;
     });
@@ -107,7 +108,7 @@ export default function FinanceHome() {
   }, [itemQuery.data]);
 
   const createItemMutation = useMutation({
-    mutationFn: (vars: { id: string; item: ItemData }) => 
+    mutationFn: (vars: { uid: string; item: ItemFields }) => 
       apiFetch<FinanceItem>("/api/finance",
         "POST", {
           name: vars.item.name,
@@ -120,19 +121,83 @@ export default function FinanceHome() {
       ),
 
     onSuccess: (created, vars) => {
-      lastSavedItemRef.current[vars.id] = vars.item;
+      lastSavedItemsRef.current[vars.uid] = vars.item;
       setItems(prev => 
         prev.map(item => 
-          item.itemId === vars.id ? { ...item, itemId: created.id } : item
+          item.uid === vars.uid ? { ...item, itemId: created.itemId } : item
         )
       );
-      queryCleint.invalidateQueries({
+      queryClient.invalidateQueries({
         queryKey: financeKeys.financeItems()
       });
     }
   });
 
+  const updateItemMutation = useMutation({
+    mutationFn: (vars: { uid: string; itemId: string, item: ItemFields}) =>
+      apiFetch(`/api/finance/${vars.itemId}`, "PATCH", {
+        name: vars.item.name,
+        type: vars.item.type,
+        amountMinor: vars.item.amountMinor,
+        currency: vars.item.currency,
+        method: vars.item.method,
+        transactionDate: vars.item.transactionDate
+      }),
 
+    onSuccess: (_data, vars) => {
+      lastSavedItemsRef.current[vars.uid] = vars.item;
+      queryClient.invalidateQueries({
+        queryKey: financeKeys.financeItems()
+      });
+    }
+  });
+
+  const deleteItemMutation = useMutation({
+    mutationFn: (vars: { uid: string; itemId: string }) => 
+      apiFetch(`/api/finance/${vars.itemId}`, "DELETE"),
+
+    onSuccess: (_data, vars) => {
+      delete originalItemsRef.current[vars.uid];
+      delete lastSavedItemsRef.current[vars.uid];
+      setItems(prev => prev.filter(item => item.uid !== vars.uid));
+      queryClient.invalidateQueries({
+        queryKey: financeKeys.financeItems()
+      });
+    }
+  });
+
+  const handleItemChange = (
+    uid: string,
+    field: EditableField,
+    value: string | number | Date
+  ) => {
+
+  }
+
+  const handleAddItem = () => {
+
+  }
+
+  const handleDeleteItem = (item: ItemInput) => {
+
+  }
+
+  const getPendingSave = (item: ItemInput): ItemFields | null => {
+    const baseline =
+      lastSavedItemsRef.current[item.uid] ??
+      originalItemsRef.current[item.uid] ??
+      extractFields(createEmptyItem());
+
+    const current = extractFields(item);
+
+    if (!current.name.trim() || fieldsAreEqual(current, baseline)) return null;
+
+    return current;
+  }
+
+  const saveAllItems = async () => {
+
+  }
 
   return (
     <section className="p-6 text-white">
