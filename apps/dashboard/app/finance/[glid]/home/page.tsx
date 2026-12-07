@@ -13,7 +13,7 @@ type FinanceItem = {
   amountMinor: number;
   currency: string;
   method: string;
-  transactionDate: Date;
+  transactionDate: string;
 }
 
 const EDITABLE_FIELDS = ["name", "type", "amountMinor", "currency", "method", "transactionDate"] as const;
@@ -29,7 +29,7 @@ type ItemInput = {
   amountMinor: number;
   currency: string;
   method: string;
-  transactionDate: Date;
+  transactionDate: string;
 }
 
 const MIN_SAVE_DISPLAY_MS = 2000;
@@ -41,7 +41,7 @@ const createEmptyItem = (): ItemInput => ({
   amountMinor: 0,
   currency: "EUR",
   method: "",
-  transactionDate: new Date()
+  transactionDate: new Date().toISOString().slice(0, 10)
 });
 
 const extractFields = (goal: ItemFields): ItemFields => ({
@@ -92,7 +92,7 @@ export default function FinanceHome() {
       amountMinor: item.amountMinor,
       currency: item.currency,
       method: item.method,
-      transactionDate: item.transactionDate
+      transactionDate: item.transactionDate.slice(0, 10)
     }));
 
     originalItemsRef.current = {};
