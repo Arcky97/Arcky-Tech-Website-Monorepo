@@ -1,4 +1,4 @@
-export const formatTransacionDate = (dateString: string) => {
+export const formatTransactionDate = (dateString: string) => {
   const date = new Date(dateString);
 
   const target = new Date(date);

@@ -1,14 +1,13 @@
 "use client";
 import { apiFetch } from "@/lib/apiFetch";
 import { financeKeys } from "@/queries/finance";
-import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ColorButton, LoadingOverlay } from "ui";
 import InputText from "ui/src/components/InputText";
 import InputSingleSelect from "ui/src/components/InputSingleSelect";
 import InputNumber from "ui/src/components/InputNumber";
-import { formatTransacionDate } from "@/lib/formatDate";
+import { formatTransactionDate } from "@/lib/formatDate";
 
 type FinanceItem = {
   itemId: string;
@@ -63,7 +62,6 @@ const fieldsAreEqual = (a: ItemFields, b: ItemFields) =>
 
 export default function FinanceTest() {
   const queryClient = useQueryClient();
-  const { glid } = useParams<{ glid: string }>();
 
   const [items, setItems] = useState<ItemInput[]>([]);
 
@@ -76,12 +74,11 @@ export default function FinanceTest() {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const [currentDate, setCurrentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10))
+  const [currentDate, setCurrentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10));
 
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
-
 
   const itemQuery = useQuery({
     queryKey: financeKeys.financeItems(),
@@ -264,7 +261,7 @@ export default function FinanceTest() {
           className="font-bold"
           onClick={() => handlePreviousDay}
         >{"< Next Day"}</button>
-        <h1>{formatTransacionDate(currentDate)}</h1>
+        <h1>{formatTransactionDate(currentDate)}</h1>
         <div>
         </div>
       </div>
@@ -338,7 +335,7 @@ export default function FinanceTest() {
                   </td>
                   <td className="px-4 py-2 text-center">
                     <InputNumber
-                      value={item.amountMinor}
+                      value={item.amountMinor || 0}
                       range={{ min: 1, max: 999999, clear: true }}
                       handleChange={(value) => 
                         handleItemChange(item.uid, "amountMinor", value)

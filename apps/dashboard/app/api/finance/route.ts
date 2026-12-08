@@ -1,7 +1,7 @@
 import { env } from "@/config/env";
 import { NextResponse } from "next/server";
 
-const USE_MOCK_API = true;
+const USE_MOCK_API = false;
 
 export async function GET(req: Request) {
   const requestUrl = new URL(req.url);
