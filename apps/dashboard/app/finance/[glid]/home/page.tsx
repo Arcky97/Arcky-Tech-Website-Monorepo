@@ -367,6 +367,13 @@ export default function FinanceHome() {
                       table
                     />
                   </td>
+                  <td className="px-4 py-2">
+                    <ColorButton
+                      color="red-800"
+                      text="Remove"
+                      action={() => handleDeleteItem(item)}
+                    />
+                  </td>
                 </tr>
               ))
             ) : (

@@ -359,6 +359,11 @@ main {
   white-space: nowrap;
 }
 
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  cursor: pointer;
+}
+
 @media only screen and (max-width: 768px) {
   .head1 {
     font-size: 30px;

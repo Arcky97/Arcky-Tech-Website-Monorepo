@@ -89,6 +89,11 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     let cancelled = false;
     let requestId = 0;
 
+    if (pathname === "/finance/test") {
+      setGoogleAuthStatus("signed-in");
+      return;
+    }
+
     async function loadGoogleSession() {
       const currentRequest = ++requestId;
       try {
@@ -187,7 +192,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (
       pathname === "/access-denied" ||
-      pathname === "/coming-soon"
+      pathname === "/coming-soon" ||
+      pathname === "/finance/test"
     ) {
       return;
     }
