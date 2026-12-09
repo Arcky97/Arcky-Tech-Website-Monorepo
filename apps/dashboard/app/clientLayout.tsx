@@ -376,10 +376,10 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
                 {!isFinanceRoute && sessionUser && (
                   <DashboardNav user={sessionUser}/>
                 )}
-                <div className="hidden lg:block flex-1 px-2">
+                <div className={`${isFinanceRoute ? "block" : "hidden lg:block"} flex-1 px-2`}>
                   {children}
                 </div>
-                <div className="lg:hidden flex-1 px-2">
+                <div className={!isFinanceRoute ? "lg:hidden flex-1 px-2" : "hidden"}>
                   <SmallScreenError/>
                 </div>
                 <Footer />
