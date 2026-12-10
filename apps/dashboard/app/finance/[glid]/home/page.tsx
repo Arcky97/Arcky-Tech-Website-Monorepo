@@ -4,11 +4,11 @@ import { financeKeys } from "@/queries/finance";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ColorButton, LoadingOverlay } from "ui";
-import InputText from "ui/src/components/InputText";
-import InputSingleSelect from "ui/src/components/InputSingleSelect";
-import InputNumber from "ui/src/components/InputNumber";
 import { formatTransactionDate } from "@/lib/formatDate";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Save, Trash2 } from "lucide-react";
+import { CalendarDaysIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
+import FinanceItemModal from "@/components/modals/FinanceItemModal";
+import DeleteConfirm from "@/components/modals/DeleteConfirm";
+import FinanceSettingsModal from "@/components/modals/FinanceSettingsModal";
 
 type FinanceItem = {
   itemId: string;
@@ -22,16 +22,16 @@ type FinanceItem = {
 }
 
 const EDITABLE_FIELDS = ["name", "type", "amountMinor", "currency", "method", "transactionDate"] as const;
-type EditableField = typeof EDITABLE_FIELDS[number];
+export type EditableField = typeof EDITABLE_FIELDS[number];
 
 type ItemFields = Pick<ItemInput, EditableField>
 
-type ItemInput = {
+export type ItemInput = {
   uid: string;
   itemId?: string;
   name: string;
   type: "income" | "expense"
-  amountMinor: number;
+  amountMinor: number | null;
   currency: string;
   method: string;
   transactionDate: string;
@@ -39,14 +39,14 @@ type ItemInput = {
 
 type FinancePeriod = "day" | "month" | "year";
 
-const createEmptyItem = (): ItemInput => ({
+export const createEmptyItem = (transactionDate: string): ItemInput => ({
   uid: crypto.randomUUID(),
   name: "",
   type: "income",
   amountMinor: 0,
   currency: "EUR",
-  method: "",
-  transactionDate: new Date().toISOString().slice(0, 10)
+  method: "none",
+  transactionDate
 });
 
 const extractFields = (goal: ItemFields): ItemFields => ({
@@ -71,23 +71,50 @@ export default function FinanceHome() {
   const lastSavedItemsRef = useRef<Record<string, ItemFields>>({}) ;
 
   const itemsRef = useRef<ItemInput[]>([]);
-  const initializedRef = useRef(false);
 
-  const [isSaving] = useState(false);
+  const [currentDate, setCurrentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10));
+  const fetchRange = currentDate.slice(0, 7);
 
-  const [currentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10));
+  const [activeModal, setActiveModal] = useState<"item" | "delete" | "settings" | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+
+  const [editingItem, setEditingItem] = useState<ItemInput | null>(null);
+  const [visibleItems, setVisibleItems] = useState<ItemInput[]>([]);
+
+  const openModal = (modal: "item" | "delete" | "settings") => {
+    setActiveModal(modal);
+
+    requestAnimationFrame(() => {
+      setIsVisible(true);
+    });
+  };
+
+  const closeModal = () => {
+    setIsVisible(false);
+
+    setTimeout(() => {
+      setActiveModal(null);
+    }, 300);
+  };
 
   useEffect(() => {
     itemsRef.current = items;
   }, [items]);
 
+  useEffect(() => {
+    const filteredItems = items.filter(
+      item => item.transactionDate.startsWith(currentDate)
+    ); 
+    setVisibleItems(filteredItems);
+  }, [items, currentDate]);
+
   const itemQuery = useQuery({
-    queryKey: financeKeys.financeItems(),
-    queryFn: () => apiFetch<FinanceItem[]>("/api/finance")
+    queryKey: financeKeys.financeItems(fetchRange),
+    queryFn: () => apiFetch<FinanceItem[]>(`/api/finance?date=${fetchRange}`)
   });
 
   useEffect(() => {
-    if (!itemQuery.data || initializedRef.current) return;
+    if (!itemQuery.data) return;
 
     const loadedItems: ItemInput[] = itemQuery.data.map(item => ({
       uid: crypto.randomUUID(),
@@ -109,7 +136,6 @@ export default function FinanceHome() {
     });
 
     setItems(loadedItems);
-    initializedRef.current = true;
   }, [itemQuery.data]);
 
   const createItemMutation = useMutation({
@@ -171,50 +197,60 @@ export default function FinanceHome() {
     }
   });
 
-  const handleItemChange = (
-    uid: string,
-    field: EditableField,
-    value: string | number | Date
-  ) => {
-    const parsedValue = field === "amountMinor" ? Number(value) : value;
+  const handleCreateItem = () => {
+    const item = createEmptyItem(currentDate);
 
-    setItems(prev =>
-      prev.map(item =>
-        item.uid === uid 
-          ? {
-            ...item,
-            [field]: parsedValue
-          }
-        : item
-      )
-    );
+    originalItemsRef.current[item.uid] = extractFields(item);
+    
+    setEditingItem(item);
+    openModal("item");
   };
 
-  const handleAddItem = () => {
-    const item = createEmptyItem();
-    originalItemsRef.current[item.uid] = extractFields(item);
+  const handleEditItem = (item: ItemInput) => {
+    setEditingItem(item);
+    openModal("item");
+  };
 
-    setItems(prev => [...prev, item]);
-  }
+  const addOrUpdateItem = (editedItem: ItemInput) => {
+    setItems(prev => {
+      const existingIndex = prev.findIndex(
+        item => item.uid === editedItem.uid
+      );
 
-  const handleDeleteItem = (item: ItemInput) => {
+      if (existingIndex >= 0) {
+        return prev.map(item =>
+          item.uid === editedItem.uid 
+            ? editedItem 
+            : item
+        );
+      }
+
+      return [...prev, editedItem];
+    });
+
+    closeModal();
+  };
+
+  const handleDeleteItem = (item: ItemInput | null) => {
+    if (!item) return;
     if (item.itemId === undefined) {
       delete originalItemsRef.current[item.uid];
       delete lastSavedItemsRef.current[item.uid];
 
       setItems(prev => prev.filter(i => i.uid !== item.uid));
-
+      closeModal();
       return;
     }
 
     deleteItemMutation.mutate({ uid: item.uid, itemId: item.itemId });
+    closeModal();
   };
 
   const getPendingSave = (item: ItemInput): ItemFields | null => {
     const baseline =
       lastSavedItemsRef.current[item.uid] ??
       originalItemsRef.current[item.uid] ??
-      extractFields(createEmptyItem());
+      extractFields(createEmptyItem(currentDate));
 
     const current = extractFields(item);
 
@@ -238,66 +274,76 @@ export default function FinanceHome() {
     );
   };
 
+  const convertDateToString = (date: Date):string => {
+    return date.toLocaleDateString("sv-SE").slice(0, 10);
+  }
+
   const handlePreviousPeriod = () => {
     // Move currentDate backwards by one unit of the currently selected period:
     // one day for day view, one month for month view, or one year for year view.
+    const newDate = new Date(currentDate);
+    newDate.setDate(newDate.getDate() - 1);
+    setCurrentDate(convertDateToString(newDate));
   }
 
   const handleNextPeriod = () => {
     // Move currentDate forwards by one unit of the currently selected period:
     // one day for day view, one month for month view, or one year for year view.
+    const newDate = new Date(currentDate);
+    newDate.setDate(newDate.getDate() + 1);
+    setCurrentDate(convertDateToString(newDate));
   }
 
   const handlePeriodChange: (period: FinancePeriod) => void = () => {
     // Store the selected period in state, then use it to decide whether the
     // page should show individual days, a month grouped by day, or a year
     // grouped by month. The date heading and active button should update too.
+    
   }
 
-  const handleDateChange: (date: string) => void = () => {
+  const handleDateChange = (date: string) => {
     // Store the selected date in state, then load or filter the transactions
     // that belong to the active day, month, or year.
+    const newDate = new Date(date);
+    setCurrentDate(convertDateToString(newDate));
   }
 
   const handleToday = () => {
     // Reset currentDate to today's date while preserving the selected period.
     // The displayed transactions should then refresh for that new date.
+    const newDate = new Date();
+    setCurrentDate(convertDateToString(newDate));
   }
 
-  const lastItem = items[items.length - 1];
+
+  const lastItem = visibleItems[visibleItems.length - 1];
   const isAddDisabled = !!lastItem && !lastItem.name.trim();
 
   return (
-    <section className="h-full overflow-y-auto p-4 text-white sm:p-6 lg:p-8">
+    <section className="p-2 text-white sm:p-3 lg:p-4">
       <LoadingOverlay
         text={itemQuery.isLoading ? "Loading items" : "Saving Changes"}
-        disabled={itemQuery.isLoading || isSaving}
+        disabled={itemQuery.isLoading}
       />
-
-      <div className="mx-auto flex w-full max-w-375 flex-col gap-6">
-        <header className="overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/80 shadow-2xl shadow-black/20">
+      <div className="h-full rounded-2xl border border-gray-700 bg-gray-800 shadow-2xl shadow-black/20">
+        <header className="">
           <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between lg:p-8">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.24em] text-sky-300">
-                Finance overview
+                Finance Overview
               </p>
-              <div className="mt-3 flex items-center gap-3 text-slate-400">
-                <CalendarDays className="h-5 w-5 text-sky-400" aria-hidden="true" />
-                <span className="text-sm font-medium">Transactions for</span>
+              <div className="mt-3 flex items-center gap-3 text-gray-300">
+                <CalendarDaysIcon className="h-5 w-5 text-sky-400" aria-hidden="true"/>
+                <span className="text-sm font-medium">Transaction for</span>
               </div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                 {formatTransactionDate(currentDate)}
               </h1>
-              <p className="mt-2 text-sm text-slate-400">
-                Review and update the items in this period.
-              </p>
             </div>
-
             <div
-              className="grid w-full grid-cols-3 rounded-xl border border-slate-700 bg-slate-950/70 p-1 sm:w-auto"
-              aria-label="Finance period"
+              className="grid w-full grid-cols-3 rounded-xl border border-gray-700 bg-gray-950/70 p-1 sm:w-auto" aria-label="Finance period"
             >
-              {(["day", "month", "year"] as FinancePeriod[]).map((period) => (
+              {(["day", "month", "year"] as FinancePeriod[]).map(period => (
                 <button
                   key={period}
                   type="button"
@@ -306,7 +352,7 @@ export default function FinanceHome() {
                   className={`rounded-lg px-5 py-2.5 text-sm font-semibold capitalize transition-colors ${
                     period === "day"
                       ? "bg-sky-500 text-white shadow-lg shadow-sky-950/30"
-                      : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                      : "text-gray-400 hover:bg-gray-800 hover:text-white"
                   }`}
                 >
                   {period}
@@ -314,164 +360,105 @@ export default function FinanceHome() {
               ))}
             </div>
           </div>
-
-          <div className="flex flex-col gap-4 border-t border-slate-700/70 bg-slate-950/40 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <div className="flex items-center gap-2">
+          <hr className="horRule mx-3"/>
+          <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-cener sm:justify-between sm:px-6 lg:px-8">
+            <div className="flex items-center gap-2 justify-center">
               <button
                 type="button"
                 onClick={handlePreviousPeriod}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 transition-colors hover:border-slate-500 hover:bg-slate-800 hover:text-white"
-                aria-label="Previous period"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 bg-gray-900 text-gray-300 transition-colors hover:border-[#64748b] hover:text-white focus:border-[#3b82f6]"
+                aria-label="Previous period"  
               >
-                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                <ChevronLeftIcon className="h-5 w-5"
+                aria-hidden="true"/>
               </button>
               <button
                 type="button"
                 onClick={handleToday}
-                className="h-10 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-slate-200 transition-colors hover:border-sky-500/70 hover:bg-slate-800"
+                className="h-10 rounded-lg border border-gray-700 bg-gray-900 px-4 text-sm text-gray-300 transition-colors hover:border-[#64748b] hover:text-white focus:border-[#3b82f6]"
               >
                 Today
               </button>
               <button
                 type="button"
                 onClick={handleNextPeriod}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-300 transition-colors hover:border-slate-500 hover:bg-slate-800 hover:text-white"
-                aria-label="Next period"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-gray-700 bg-gray-900 text-gray-300 transition-colors hover:border-[#64748b] hover:text-white focus:border-[#3b82f6]"
               >
-                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                <ChevronRightIcon className="h-5 w-5"
+                aria-hidden="true"/>
               </button>
             </div>
 
-            <label className="flex items-center gap-3 text-sm font-medium text-slate-400">
+            <label className="flex items-center gap-3 text-sm font-medium text-gray-400">
               <span className="hidden sm:inline">Jump to</span>
               <input
                 type="date"
                 value={currentDate}
-                onChange={(event) => handleDateChange(event.target.value)}
-                className="h-10 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-sm text-slate-100 outline-none transition-colors hover:border-slate-500 focus:border-sky-500 sm:w-auto"
-                aria-label="Select transaction date"
+                onChange={event => handleDateChange(event.target.value)}
+                className="h-10 w-full rounded-lg border border-gray-700 bg-gray-900 px-3 text-sm text-gray-100 outline-none transition-colors hover:border-[#64748b] focus:border-[#3b82f6] focus:shadow-[#3b82f6] sm:w-auto"
               />
             </label>
           </div>
         </header>
-
-        <div className="flex flex-col gap-4 rounded-2xl border border-slate-700/70 bg-slate-900/70 shadow-xl shadow-black/10 sm:flex-row sm:items-center sm:justify-between">
-          <div className="px-5 py-4 sm:px-6">
-            <h2 className="font-semibold text-white">Transactions</h2>
-            <p className="mt-1 text-sm text-slate-400">
-              Day view shows individual entries. Month and year views are ready to be grouped later.
-            </p>
-          </div>
-          <div className="flex border-t border-slate-700/70 p-3 sm:border-l sm:border-t-0">
-            <button
-              type="button"
-              onClick={handleAddItem}
+        <hr className="horRule mx-3"/>
+        <div className="flex gap-3 p-4 flex-row items-center justify-end">
+          <span className="mr-auto text-sm text-slate-500">
+            {visibleItems.length} {visibleItems.length === 1 ? "transaction" : "transactions"}
+          </span>
+          <div className="flex gap-3">
+            <ColorButton
+              color="blue-700"
+              text="Add Item"
+              action={handleCreateItem}
               disabled={isAddDisabled}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 sm:w-auto"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add item
-            </button>
+            />
+            <ColorButton
+              color="green-700"
+              text="Save Changes"
+              action={saveAllItems}
+              padding="px-5 py-2.5"
+            />
           </div>
         </div>
-
-        <div className="overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/70 shadow-xl shadow-black/10">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-275 table-auto text-center text-white">
-              <thead className="bg-slate-950/80 text-xs uppercase tracking-wider text-slate-400">
+        <div className="w-full overflow-x-auto p-4">
+          <div className="inline-block min-w-full rounded-lg overflow-hidden">
+            <table className="w-full min-w-275 table-auto text-center text-white border border-gray-700 overflow-x-auto">
+              <thead className="bg-blue-400/10 text-xs uppercase tracking-wider text-gray-400">
                 <tr>
-                  <th className="px-5 py-4 font-semibold">Name</th>
-                  <th className="px-5 py-4 font-semibold">Type</th>
-                  <th className="px-5 py-4 font-semibold">Amount</th>
-                  <th className="px-5 py-4 font-semibold">Currency</th>
-                  <th className="px-5 py-4 font-semibold">Method</th>
-                  <th className="px-5 py-4 font-semibold">Date</th>
-                  <th className="px-5 py-4 text-right font-semibold">Action</th>
+                  {(["name", "type", "amount", "currency", "method", "date", "action"]).map(item => (
+                    <th className="px-5 py-4 font-semibold" key={item}>{item}</th>
+                  ))}
                 </tr>
               </thead>
-
-              <tbody className="divide-y divide-slate-800">
-                {items.length > 0 ? (
-                  items.map(item => (
-                    <tr key={item.uid} className="transition-colors hover:bg-slate-800/35">
-                      <td className="px-5 py-4">
-                        <InputText
-                          value={item.name}
-                          placeholder="Item Name"
-                          handleChange={(value) =>
-                            handleItemChange(item.uid, "name", value)
-                          }
-                          width={17}
-                          table
-                        />
+              <tbody className="divide-y divide-gray-800">
+                {visibleItems.length > 0 ? (
+                  visibleItems.map(item => (
+                    <tr key={item.uid}>
+                      <td>
+                        {item.name}
                       </td>
-                      <td className="px-5 py-4">
-                        <InputSingleSelect
-                          width="w-33"
-                          initValue={item.type || "income"}
-                          initLabel={item.type}
-                          handleChange={(value) =>
-                            handleItemChange(item.uid, "type", value?.value || "income")
-                          }
-                          options={["income", "expense"].map(option => ({ value: option, label: option}))}
-                          table
-                          noMargin
-                        />
+                      <td>
+                        {item.type}
                       </td>
-                      <td className="px-5 py-4">
-                        <InputNumber
-                          value={item.amountMinor || 0}
-                          range={{ min: 1, max: 999999, clear: true }}
-                          handleChange={(value) =>
-                            handleItemChange(item.uid, "amountMinor", value)
-                          }
-                          width={15}
-                          placeholder="Amount"
-                          table
-                          extra="€"
+                      <td>{item.amountMinor}</td>
+                      <td>{item.currency}</td>
+                      <td>{item.method}</td>
+                      <td>{item.transactionDate}</td>
+                      <td className="space-x-4">
+                        <ColorButton
+                          text="Edit"
+                          action={() => handleEditItem(item)}
+                          color="blue-800"
+                          extraClass="min-w-22"
                         />
-                      </td>
-                      <td className="px-5 py-4">
-                        <InputText
-                          value={item.currency}
-                          placeholder="Item Currency"
-                          handleChange={(value) =>
-                            handleItemChange(item.uid, "currency", value)
-                          }
-                          width={7}
-                          table
+                        <ColorButton
+                          text="Remove"
+                          action={() => {
+                            setEditingItem(item);
+                            openModal("delete");
+                          }}
+                          color="red-800"
                         />
-                      </td>
-                      <td className="px-5 py-4">
-                        <InputText
-                          value={item.method}
-                          placeholder="Item Method"
-                          handleChange={(value) =>
-                            handleItemChange(item.uid, "method", value)
-                          }
-                          width={17}
-                          table
-                        />
-                      </td>
-                      <td className="px-5 py-4 text-center">
-                        <input
-                          type="date"
-                          value={item.transactionDate}
-                          onChange={(event) =>
-                            handleItemChange(item.uid, "transactionDate", event.target.value)
-                          }
-                          className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-white outline-none transition-colors hover:border-slate-500 focus:border-sky-500"
-                        />
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteItem(item)}
-                          className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-red-900/80 bg-red-950/40 text-red-300 transition-colors hover:border-red-500/70 hover:bg-red-950/80 hover:text-red-200"
-                          aria-label={`Remove ${item.name || "transaction"}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
                       </td>
                     </tr>
                   ))
@@ -479,13 +466,10 @@ export default function FinanceHome() {
                   <tr>
                     <td colSpan={7} className="px-6 py-16 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center">
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-sky-300">
-                          <CalendarDays className="h-5 w-5" aria-hidden="true" />
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-gray-700 bg-gray-800/8 text-gray-300">
+                          <CalendarIcon className="h-5 w-5" aria-hidden="true"/>
                         </div>
-                        <p className="mt-4 font-semibold text-slate-200">No transactions for this period</p>
-                        <p className="mt-2 text-sm leading-6 text-slate-400">
-                          Add your first income or expense to start building this day&apos;s overview.
-                        </p>
+                        <p className="mt-4 font-semibold text-gray-200">No transactions for this period</p>
                       </div>
                     </td>
                   </tr>
@@ -493,25 +477,28 @@ export default function FinanceHome() {
               </tbody>
             </table>
           </div>
-
-          <div className="flex flex-col gap-3 border-t border-slate-700/70 bg-slate-950/35 p-4 sm:flex-row sm:items-center sm:justify-end">
-            <span className="mr-auto text-sm text-slate-500">
-              {items.length} {items.length === 1 ? "transaction" : "transactions"}
-            </span>
-            <ColorButton
-              color="green-700"
-              text={
-                <span className="inline-flex items-center gap-2">
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  Save changes
-                </span>
-              }
-              action={saveAllItems}
-              padding="px-5 py-2.5"
-            />
-          </div>
         </div>
       </div>
+      {activeModal === "item" && (
+        <FinanceItemModal
+          isVisible={isVisible}
+          item={editingItem || null}
+          onSave={addOrUpdateItem}
+          onClose={closeModal}
+        />
+      )}
+      {activeModal === "delete" && (
+        <DeleteConfirm
+          isVisible={isVisible}
+          onConfirm={() => handleDeleteItem(editingItem)}
+          onCloseOrCancel={closeModal}
+        />
+      )}
+      {activeModal === "settings" && (
+        <FinanceSettingsModal
+
+        />
+      )}
     </section>
   )
 }

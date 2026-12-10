@@ -1,7 +1,7 @@
 import { env } from "@/config/env";
 import { NextResponse } from "next/server";
 
-const USE_MOCK_API = true;
+const USE_MOCK_API = false;
 
 export async function GET(req: Request) {
   const requestUrl = new URL(req.url);
@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     );
   }
 
+  console.log(body);
   const res = await fetch(`${env.API_BASE_URL}/v1/finance`, {
     method: "POST",
     headers: {

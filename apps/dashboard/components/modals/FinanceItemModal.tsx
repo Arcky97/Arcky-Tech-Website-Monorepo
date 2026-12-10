@@ -1,4 +1,5 @@
-import { createEmptyItem, EditableField, ItemInput } from "@/app/finance/test/page";
+
+import { createEmptyItem, EditableField, ItemInput } from "@/app/finance/[glid]/home/page";
 import { useEffect, useState } from "react";
 import { ColorButton } from "ui";
 import InputText from "ui/src/components/InputText";
