@@ -9,6 +9,8 @@ import { CalendarDaysIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon } fro
 import FinanceItemModal from "@/components/modals/FinanceItemModal";
 import DeleteConfirm from "@/components/modals/DeleteConfirm";
 import FinanceSettingsModal from "@/components/modals/FinanceSettingsModal";
+import InputSingleSelect from "ui/src/components/InputSingleSelect";
+import InputText from "ui/src/components/InputText";
 
 type FinanceItem = {
   itemId: string;
@@ -81,6 +83,10 @@ export default function FinanceHome() {
   const [editingItem, setEditingItem] = useState<ItemInput | null>(null);
   const [visibleItems, setVisibleItems] = useState<ItemInput[]>([]);
 
+  const [period, setPeriod] = useState<FinancePeriod>("day");
+
+  const [search, setSearch] = useState("");
+
   const openModal = (modal: "item" | "delete" | "settings") => {
     setActiveModal(modal);
 
@@ -99,14 +105,31 @@ export default function FinanceHome() {
 
   useEffect(() => {
     itemsRef.current = items;
+    saveAllItems();
   }, [items]);
 
+
   useEffect(() => {
+    let date;
+    switch (period) {
+      case "day": 
+        date = currentDate;
+        break;
+      case "month":
+        date = currentDate.slice(0, 7);
+        break;
+      case "year":
+        date = currentDate.slice(0, 4);
+        break;
+    }
     const filteredItems = items.filter(
-      item => item.transactionDate.startsWith(currentDate)
+      item => item.transactionDate.startsWith(date)
     ); 
-    setVisibleItems(filteredItems);
-  }, [items, currentDate]);
+    const searchedItems = filteredItems.filter(
+      item => item.name.includes(search)
+    )
+    setVisibleItems(searchedItems);
+  }, [items, currentDate, period, search]);
 
   const itemQuery = useQuery({
     queryKey: financeKeys.financeItems(fetchRange),
@@ -279,38 +302,47 @@ export default function FinanceHome() {
   }
 
   const handlePreviousPeriod = () => {
-    // Move currentDate backwards by one unit of the currently selected period:
-    // one day for day view, one month for month view, or one year for year view.
     const newDate = new Date(currentDate);
-    newDate.setDate(newDate.getDate() - 1);
+    switch (period) {
+      case "day":
+        newDate.setDate(newDate.getDate() - 1);
+        break;
+      case "month":
+        newDate.setMonth(newDate.getMonth() - 1);
+        break;
+      case "year":
+        newDate.setFullYear(newDate.getFullYear() - 1);
+        break;
+    }
     setCurrentDate(convertDateToString(newDate));
   }
 
   const handleNextPeriod = () => {
-    // Move currentDate forwards by one unit of the currently selected period:
-    // one day for day view, one month for month view, or one year for year view.
     const newDate = new Date(currentDate);
-    newDate.setDate(newDate.getDate() + 1);
+    switch (period) {
+      case "day":
+        newDate.setDate(newDate.getDate() + 1);
+        break;
+      case "month":
+        newDate.setMonth(newDate.getMonth() + 1);
+        break;
+      case "year":
+        newDate.setFullYear(newDate.getFullYear() + 1);
+        break;
+    }
     setCurrentDate(convertDateToString(newDate));
   }
 
-  const handlePeriodChange: (period: FinancePeriod) => void = () => {
-    // Store the selected period in state, then use it to decide whether the
-    // page should show individual days, a month grouped by day, or a year
-    // grouped by month. The date heading and active button should update too.
-    
+  const handlePeriodChange = (value: FinancePeriod) => {
+    setPeriod(value);
   }
 
   const handleDateChange = (date: string) => {
-    // Store the selected date in state, then load or filter the transactions
-    // that belong to the active day, month, or year.
     const newDate = new Date(date);
     setCurrentDate(convertDateToString(newDate));
   }
 
   const handleToday = () => {
-    // Reset currentDate to today's date while preserving the selected period.
-    // The displayed transactions should then refresh for that new date.
     const newDate = new Date();
     setCurrentDate(convertDateToString(newDate));
   }
@@ -337,25 +369,25 @@ export default function FinanceHome() {
                 <span className="text-sm font-medium">Transaction for</span>
               </div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                {formatTransactionDate(currentDate)}
+                {formatTransactionDate(currentDate, period)}
               </h1>
             </div>
             <div
               className="grid w-full grid-cols-3 rounded-xl border border-gray-700 bg-gray-950/70 p-1 sm:w-auto" aria-label="Finance period"
             >
-              {(["day", "month", "year"] as FinancePeriod[]).map(period => (
+              {(["day", "month", "year"] as FinancePeriod[]).map(p => (
                 <button
-                  key={period}
+                  key={p}
                   type="button"
-                  onClick={() => handlePeriodChange(period)}
-                  aria-pressed={period === "day"}
+                  onClick={() => handlePeriodChange(p)}
+                  aria-pressed={p === period}
                   className={`rounded-lg px-5 py-2.5 text-sm font-semibold capitalize transition-colors ${
-                    period === "day"
+                    p === period
                       ? "bg-sky-500 text-white shadow-lg shadow-sky-950/30"
                       : "text-gray-400 hover:bg-gray-800 hover:text-white"
                   }`}
                 >
-                  {period}
+                  {p}
                 </button>
               ))}
             </div>
@@ -406,17 +438,18 @@ export default function FinanceHome() {
             {visibleItems.length} {visibleItems.length === 1 ? "transaction" : "transactions"}
           </span>
           <div className="flex gap-3">
+            <InputText
+              width={32}
+              placeholder="Search Item by name"
+              value={search}
+              handleChange={(value) => setSearch(value)}
+              table
+            />
             <ColorButton
               color="blue-700"
               text="Add Item"
               action={handleCreateItem}
               disabled={isAddDisabled}
-            />
-            <ColorButton
-              color="green-700"
-              text="Save Changes"
-              action={saveAllItems}
-              padding="px-5 py-2.5"
             />
           </div>
         </div>

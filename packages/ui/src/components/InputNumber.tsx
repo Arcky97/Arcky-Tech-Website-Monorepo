@@ -1,7 +1,7 @@
 import validateNumber from "../utils/validateNumber";
 
 type InputNumberProps = {
-  value: number,
+  value: number | null,
   range: { min: number, max: number, step?: number, clear?: boolean },
   placeholder: string,
   handleChange: (e: string) => void;
@@ -27,7 +27,7 @@ export default function InputNumber({ value, range, placeholder, handleChange, h
           min={range?.min ?? 1}
           max={range?.max ?? 99}
           step={range?.step ?? 1}
-          value={value}
+          value={value || ""}
           placeholder={placeholder}
           onChange={(e) => handleChange(!noValidation 
             ? validateNumber(Number(e.target.value), Number(range?.min ?? 1), Number(range?.max ?? 99), range?.clear) 
