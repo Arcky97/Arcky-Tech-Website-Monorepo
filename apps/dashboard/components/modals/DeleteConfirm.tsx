@@ -33,11 +33,11 @@ export default function DeleteConfirm({ isVisible, onConfirm, onCloseOrCancel }:
             action={onCloseOrCancel}
           />
         </div>
-        <div className="modal-body px-2 pb-12">
+        <div className="modal-body px-2">
           <h2 className="text-xl font-semibold text-white">Are you sure you want to delete this item?</h2>
           <p>This action cannot be undone once confirmed</p>
         </div>
-        <div>
+        <div className="flex justify-center space-x-4">
           <ColorButton
             color="blue-800"
             text="Confirm"

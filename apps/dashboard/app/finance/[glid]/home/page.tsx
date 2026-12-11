@@ -433,8 +433,8 @@ export default function FinanceHome() {
               <tbody className="divide-y divide-gray-800">
                 {visibleItems.length > 0 ? (
                   visibleItems.map(item => (
-                    <tr key={item.uid}>
-                      <td>
+                    <tr className="border-t border-gray-700" key={item.uid}>
+                      <td className="py-2">
                         {item.name}
                       </td>
                       <td>
@@ -450,6 +450,7 @@ export default function FinanceHome() {
                           action={() => handleEditItem(item)}
                           color="blue-800"
                           extraClass="min-w-22"
+                          padding="px-2 py-1"
                         />
                         <ColorButton
                           text="Remove"
@@ -458,12 +459,14 @@ export default function FinanceHome() {
                             openModal("delete");
                           }}
                           color="red-800"
+                          extraClass="min-w-22"
+                          padding="px-2 py-1"
                         />
                       </td>
                     </tr>
                   ))
                 ) : (
-                  <tr>
+                  <tr className="border-t border-gray-700">
                     <td colSpan={7} className="px-6 py-16 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center">
                         <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-gray-700 bg-gray-800/8 text-gray-300">
