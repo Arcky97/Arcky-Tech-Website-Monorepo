@@ -309,7 +309,7 @@ export default function FinanceTest() {
                 <span className="text-sm font-medium">Transaction for</span>
               </div>
               <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                {formatTransactionDate(currentDate)}
+                {formatTransactionDate(currentDate, "day")}
               </h1>
             </div>
             <div
