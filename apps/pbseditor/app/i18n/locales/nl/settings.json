@@ -1,0 +1,179 @@
+{
+  "header": "PBS Bewerker Instellingen",
+  "welcome": {
+    "part1": "Hallo en welkom bij Arcky's PBS Bewerker!",
+    "part2": "Om te starten, kies hoe je je PBS bestanden wenst te voorzien:",
+    "option1": {
+      "strong": "Project Map:",
+      "par": "Geef bestands toegang en selecteer uw locale Essentials Project Map."
+    },
+    "option2": {
+      "strong": "Manuele Upload:",
+      "par": "Upload de PBS Bestand(en) die u wenst te bewerken."
+    }
+  },
+  "general": {
+    "header": "General",
+    "error": "Failed to select project folder",
+    "fileaccess": {
+      "label": "File access",
+      "info": "Grant the Editor access to your chosen Project folder on your pc."
+    },
+    "projectfolder": {
+      "label": "Project Folder",
+      "info": "The path on your computer which contains the Essentials Project folder.",
+      "placeholder": "No Project Selected"
+    },
+    "installedplugins": {
+      "label": "Installed Plugins",
+      "info": "When file access is enabled, the editor will automatically detect the suported plugins you have installed.",
+      "armp": {
+        "label": "Arcky's Region Map"
+      },
+      "apmp": {
+        "label": "Arcky's Poké Market"
+      }
+    }
+  },
+  "preferences": { 
+    "header": "Preferences",
+    "language": {
+      "label": "Language",
+      "info": "Set the editor to a prefered language."
+    },
+    "autosave": {
+      "label": "Auto Save",
+      "info": "Choose to enable or disable auto save."
+    },
+    "unitsystem": {
+      "label": "Unit System",
+      "info": "Choose your prefered unit system",
+      "metric": "Metric",
+      "imperial": "Imperial"
+    },
+    "notypelimit": {
+      "label": "No Type Limit",
+      "info": "Choose whether to allow more than 2 types to be selected for Pokémon and Pokémon Forms."
+    }
+  },
+  "definitions": { 
+    "header": "Definitions",
+    "default": "Default {{name}}",
+    "nodefault": "No default {{name}}",
+    "custom": "Custom {{name}}",
+    "nocustom": "No custom {{name}}",
+    "placeholder": "Add {{name}}",
+    "options": {
+      "abilitypbs": {
+        "label": "Ability PBS"
+      },
+      "abilityflags": {
+        "singular": "Ability Flag",
+        "label": "Ability Flags"
+      },
+      "encounterpbs": {
+        "singular": "",
+        "label": "Encounter PBS"
+      },
+      "encountertypes": {
+        "singular": "",
+        "label": "Encounter PBS"
+      },
+      "itempbs": {
+        "label": "Item PBS"
+      },
+      "fielduses": {
+        "singular": "",
+        "label": "Field Uses"
+      },
+      "battleuses": {
+        "singular": "",
+        "label": "Battle Uses"
+      },
+      "itemflags": {
+        "singular": "",
+        "label": "Item Flags"
+      },
+      "mapmetadatapbs": {
+        "singular": "",
+        "label": "Map Metadata PBS"
+      },
+      "weathers": {
+        "singular": "",
+        "label": "Weathers"
+      },
+      "environments": {
+        "singular": "",
+        "label": "Environments"
+      },
+      "mapflags": {
+        "singular": "",
+        "label": "Map Flags"
+      },
+      "movepbs": {
+        "singular": "",
+        "label": "Moves PBS"
+      },
+      "targets": {
+        "singular": "",
+        "label": "Targets"
+      },
+      "moveflags": {
+        "singular": "",
+        "label": "Move Flags"
+      },
+      "speciespbs": {
+        "singular": "",
+        "label": "Pokémon and Forms PBS"
+      },
+      "genderratios": {
+        "singular": "",
+        "label": "Gender Ratios"
+      },
+      "growthrates": {
+        "singular": "",
+        "label": "Growth Rates"
+      },
+      "egggroups": {
+        "singular": "",
+        "label": "Egg Groups"
+      },
+      "colors": {
+        "singular": "",
+        "label": "Colors"
+      },
+      "shapes": {
+        "singular": "",
+        "label": "Shapes"
+      },
+      "habitats": {
+        "singular": "",
+        "label": "Habitats"
+      },
+      "pokemonflags": {
+        "singular": "",
+        "label": "Pokémon Flags"
+      },
+      "evolutions": {
+        "singular": "",
+        "label": "Evolutions"
+      },
+      "trainertypepbs": {
+        "singular": "",
+        "label": "Trainer Types PBS"
+      },
+      "trainertypeflags": {
+        "singular": "",
+        "label": "Trainer Type Flags"
+      },
+      "typepbs": {
+        "singular": "",
+        "label": "Types PBS"
+      },
+      "typeflags": {
+        "singular": "Type Flag",
+        "label": "Type Flags"
+      }
+    }
+  }
+}

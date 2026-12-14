@@ -9,8 +9,6 @@ export default function EditableConfigList(props: EditableConfigListProps) {
   );
   const { t: tSettings } = useT("settings");
 
-  console.log(props.label);
-
   const isDuplicate = props.doubleInput
     ? typeof newInput !== "string" &&
       [...props.data, ...props.fixedData].some(

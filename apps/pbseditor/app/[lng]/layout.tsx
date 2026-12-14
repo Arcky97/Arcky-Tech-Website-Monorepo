@@ -26,9 +26,9 @@ export default async function RootLayout({
   children: React.ReactNode
   params: Promise<{ lng: string }>
 }) {
-  const { lng } = await params
-  const { i18n } = await getT()
-  const resources = getResources(i18n)
+  const { lng } = await params;
+  const { i18n } = await getT(undefined, { lng });
+  const resources = getResources(i18n);
 
   return (
     <html lang={lng} className="bg-gray-900">

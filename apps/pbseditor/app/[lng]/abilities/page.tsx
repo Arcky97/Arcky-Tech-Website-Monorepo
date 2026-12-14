@@ -17,11 +17,11 @@ export default function Abilites() {
 */
   return (
     <div className="px-3">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center mb-2">
         <div className="flex-1">
           <h1 className="head1">{tCommon('header', { name: tAbilities('header.plural')})}</h1>
         </div>
-        <div className="space-x-4">
+        <div className="flex flex-col sm:flex-row gap-2">
           <ColorButton
             text={tButtons('wiki')}
             color="green-700"
@@ -42,7 +42,7 @@ export default function Abilites() {
           infoData={[tCommon('file.info', { plural: tAbilities('header.plural')})]}
         />
         <InputSingleSelect
-          width="w-64"
+          width="w-full sm:w-63"
           initValue={"abilities.txt"}
           handleChange={() => ""}
           options={[{ value: "abilities.txt", label: "abilities.txt"}]}

@@ -17,7 +17,7 @@ const resourceLoader: I18nConfig['resourceLoader'] =
 const i18nConfig: I18nConfig = {
   supportedLngs: ["en", "nl"],
   fallbackLng: "en",
-  defaultNS: "abilities",
+  defaultNS: "common",
   ns: ['abilities', 'common', 'buttons', 'settings'],
   resourceLoader,
   reloadOnPrerender: process.env.NODE_ENV === "development"
