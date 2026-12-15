@@ -1,0 +1,132 @@
+import { toastReducer } from "@/components/toasts/ToastReducer";
+import { ToastMessage, ToastPayload, ToastType } from "@/types/toasts.type";
+import { createContext, ReactNode, useContext, useEffect, useReducer, useRef } from "react";
+import { randomUUID } from "node:crypto";
+
+interface ToastContextValue {
+  messages: ToastMessage[];
+
+  showMessage: (payload: ToastPayload) => void;
+
+  removeMessage: (id: string) => void;
+
+  updateMessage: (
+    id: string,
+    changes: Partial<ToastMessage>
+  ) => void;
+
+  clearMessageForEntry: (entryUid: string) => void;
+
+  clearMessageExcept: (entryUid: string) => void;
+
+  clearPageMessages: () => void;
+};
+
+const ToastContext = createContext<ToastContextValue | undefined>(undefined);
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [messages, dispatch] = useReducer(toastReducer, []);
+  const messageRef = useRef<ToastMessage[]>([]);
+
+  const isPersistentType = (type: ToastType) => type === "warning";
+
+  useEffect(() => {
+    messageRef.current = messages;
+  }, [messages]);
+
+  const showMessage = (payload: ToastPayload) => {
+    const existing = payload.title ? messageRef.current.find(t => t.type === "update") : null;
+
+    if (existing) {
+      updateMessage(existing.id, {
+        title: payload.title,
+        text: payload.message,
+        type: payload.type,
+        duration: payload.duration,
+        remaining: payload.duration || 0,
+        lastStart: Date.now(),
+        buttons: payload.buttons
+      });
+      return;
+    }
+
+    const scope = isPersistentType(payload.type) ? "entry" : "global";
+
+    const toast: ToastMessage = {
+      id: randomUUID(),
+      title: payload.title,
+      text: payload.message,
+      type: payload.type,
+      entryUid: payload.entryUid,
+      scope,
+      duration: payload.duration || null,
+      canClose: payload.duration !== null || payload.canClose,
+      remaining: payload.duration || 0,
+      lastStart: Date.now(),
+      pause: false,
+      buttons: payload.buttons
+    };
+
+    dispatch({
+      type: "ADD_TOAST",
+      payload: toast
+    });
+  };
+
+  const removeMessage = (id: string) => {
+    dispatch({ type: "REMOVE_TOAST", payload: { id } });
+  };
+
+  const updateMessage = (id: string, changes: Partial<ToastMessage>) => {
+    dispatch({
+      type: "UPDATE_TOAST",
+      payload: { id, changes }
+    });
+  };
+
+  const clearMessageForEntry = (entryUid: string) => {
+    dispatch({
+      type: "CLEAR_ENTRY",
+      payload: { entryUid }
+    });
+  };
+
+  const clearMessageExcept = (entryUid: string) => {
+    dispatch({
+      type: "CLEAR_EXCEPT",
+      payload: { entryUid }
+    });
+  };
+
+  const clearPageMessages = () => {
+    dispatch({
+      type: "CLEAR_ALL"
+    });
+  };
+
+  return (
+    <ToastContext.Provider 
+      value={{
+        messages,
+        showMessage,
+        removeMessage,
+        updateMessage,
+        clearMessageForEntry,
+        clearMessageExcept,
+        clearPageMessages
+      }}
+    >
+      {children}
+    </ToastContext.Provider>
+  );
+}
+
+export function useToasts() {
+  const ctx = useContext(ToastContext);
+
+  if (!ctx) {
+    throw new Error("useToasts must be used inside ToastProvider");
+  }
+
+  return ctx;
+}

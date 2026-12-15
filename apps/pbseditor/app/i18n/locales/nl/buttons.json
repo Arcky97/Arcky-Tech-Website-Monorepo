@@ -1,40 +1,42 @@
 {
   "wiki": "Wiki",
   "settings": "Instellingen",
-  "new": "Create New",
-  "edit": "Edit",
-  "remove": "Remove",
-  "addnew": "Add New",
-  "savechanges": "Save Changes",
-  "showallsettings": "Show all Settings",
-  "close": "Close",
+  "new": "Maak Nieuwe",
+  "edit": "Bewerk",
+  "remove": "Verwijder",
+  "addnew": "Voeg nieuwe toe",
+  "savechanges": "Sla op",
+  "changeproject": "Wijzig Project",
+  "showallsettings": "Toon alle instellingen",
+  "close": "Sluiten",
+  "finishsetup": "Beëindig Setup",
   "encounters": {
-    "probability": "Adjust Probability",
-    "encounterslot": "New Encounter Slot"
+    "probability": "Pas Probability aan",
+    "encounterslot": "Nieuw Encounter Slot"
   },
   "mapmetadata": {
     "row": {
-      "add": "Add Row",
-      "remove": "Remove Row"
+      "add": "Voeg rij toe",
+      "remove": "Verwijder rij"
     },
     "column": {
-      "add": "Add Column",
-      "remove": "Remove Column"
+      "add": "voeg kolom toe",
+      "remove": "Verwijder kolom"
     }
   },
   "pokemon": {
-    "move": "New Move",
-    "evolution": "New Evolution"
+    "move": "Nieuwe Aanval",
+    "evolution": "Nieuwe Evolutie"
   },
   "forms": {
-    "move": "New Move",
-    "evolution": "New Evolution"
+    "move": "Nieuwe Aanval",
+    "evolution": "Nieuwe Evolutie"
   },
   "townmap": {
-    "remove": "Remove Point"
+    "remove": "Verwijder Punt"
   },
   "trainers": {
-    "pokemon": "New Pokémon",
-    "item": "New Item"
+    "pokemon": "Nieuwe Pokémon",
+    "item": "Nieuw Voorwerp"
   }
 }
