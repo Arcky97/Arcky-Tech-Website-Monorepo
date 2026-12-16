@@ -1,5 +1,7 @@
+import { ToastPayload } from "@/types/toasts.type";
 import { openPBSDatabase } from "./pbsDatabase";
 import { DetectedPBSPlugins, validatePBSProjectFolder } from "./pbsProjectValidation";
+import { ToastError } from "@/lib/ToastError";
 
 const PROJECT_STORE = "projects";
 const PROJECT_KEY = "activeProjectDirectory";
@@ -7,17 +9,19 @@ const PROJECT_KEY = "activeProjectDirectory";
 export interface SelectedPBSProject {
   handle: FileSystemDirectoryHandle;
   plugins: DetectedPBSPlugins;
+  toasts: ToastPayload[];
 }
 
-export async function selectProjectFolder(): Promise<SelectedPBSProject> {
+export async function selectProjectFolder(language: string): Promise<SelectedPBSProject> {
+  const toasts: ToastPayload[] = [];
   if (!window.isSecureContext) {
-    throw new Error(
+    throw new ToastError(
       "Folder access requires a secure context (HTTPS or localhost)."
     );
   }
 
   if (!("showDirectoryPicker" in window)) {
-    throw new Error(
+    throw new ToastError(
       "Folder access is not supported in this browser."
     );
   }
@@ -29,16 +33,16 @@ export async function selectProjectFolder(): Promise<SelectedPBSProject> {
   const hasPermission = await requestFolderPermission(handle);
 
   if (!hasPermission) {
-    throw new Error(
+    throw new ToastError(
       "Read and write permission is required to access this project."
     );
   }
 
-  const PBSProject = await validatePBSProjectFolder(handle);
+  const PBSProject = await validatePBSProjectFolder(handle, language);
 
   await saveDirectoryHandle(handle);
 
-  return { handle, plugins: PBSProject.plugins };
+  return { handle, plugins: PBSProject.plugins, toasts: PBSProject.toasts };
 }
 
 async function saveDirectoryHandle(
@@ -56,9 +60,9 @@ async function saveDirectoryHandle(
 
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => 
-      reject(transaction.error ?? new Error("Failed to save folder."));
+      reject(transaction.error ?? new ToastError("Failed to save folder."));
     transaction.onabort = () => 
-      reject(transaction.error ?? new Error("Folder save aborted."));
+      reject(transaction.error ?? new ToastError("Folder save aborted"));
   });
 }
 
@@ -73,7 +77,7 @@ export async function getProjectFolder(): Promise<FileSystemDirectoryHandle | nu
 
     request.onsuccess = () => resolve(request.result ?? null);
     request.onerror = () =>
-      reject(request.error ?? new Error("Failed to load folder."));
+      reject(request.error ?? new ToastError("Failed to load folder"));
   });
 }
 

@@ -1,40 +1,35 @@
 "use client";
+import { ToastError } from "@/lib/ToastError";
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
+import { useToasts } from "@/providers/ToastProvider";
 import { selectProjectFolder } from "@/services/pbsProjectService";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "next-i18next/client";
-import { useState } from "react";
 import { ColorButton, LabelAndTooltip, ToggleSwitch } from "ui";
 import InputText from "ui/src/components/InputText";
-
+import { useToastError } from "@/hooks/useToastError";
+ 
 export default function ProjectSettings () {
   const { t: tSettings } = useT('settings');
   const { t: tButtons } = useT('buttons');
+  const { i18n } = useT();
   const { config, updateProject } = usePBSConfig();
-  const [folderError, setFolderError] = useState<string | null>(null);
-
+  const { showMessage } = useToasts();
+  const { handleError } = useToastError();
   const handleSelectProjectFolder = async () => {
     try {
-      setFolderError(null);
+      const project = await selectProjectFolder(i18n.language);
 
-      const selected = await selectProjectFolder();
-
+      project.toasts.forEach(showMessage);
       updateProject({
-        pbsFolder: selected.handle.name,
+        pbsFolder: project.handle.name,
         fileAccess: true,
-        arckyRMPlugin: selected.plugins.arckyRMPlugin,
-        arckyPMPlugin: selected.plugins.arckyPMPlugin
+        arckyRMPlugin: project.plugins.arckyRMPlugin,
+        arckyPMPlugin: project.plugins.arckyPMPlugin
       });
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        return;
-      }
 
-      setFolderError(
-        error instanceof Error
-          ? error.message
-          : tSettings('general.error')
-      )
+    } catch (error) {      
+      handleError(error);
     }
   };
 
@@ -84,11 +79,6 @@ export default function ProjectSettings () {
                 action={handleSelectProjectFolder}
               />
             </div>
-            {folderError && (
-              <p className="text-red-400 text-sm" role="alert">
-                {folderError}
-              </p>
-            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -2,6 +2,8 @@ import { ToastMessage } from "@/types/toasts.type";
 import { motion, useAnimationControls } from "framer-motion";
 import { toastMap } from "./toast.config";
 import { useEffect } from "react";
+import { ColorButton } from "ui";
+import { X } from "lucide-react";
 
 interface ToastCardProps {
   message: ToastMessage;
@@ -32,6 +34,11 @@ export default function ToastCard({ message, removeMessage, updateMessage }: Toa
     removeMessage(id);
   };
 
+  const handleToastAction = (action: string) => {
+    switch (action) {
+
+    }
+  }
 
   return (
     <motion.div
@@ -63,7 +70,38 @@ export default function ToastCard({ message, removeMessage, updateMessage }: Toa
         <div className="text-gray-300 text-sm">
           {text}
         </div>
+
+        {buttons && (
+          <div className="flex space-x-2 mt-3">
+            {buttons.map(({ label, action, color }) => (
+              <ColorButton
+                color={color}
+                text={label}
+                padding="px-1.5 py-0"
+                action={() => handleToastAction(action)}
+              />
+            ))}
+          </div>
+        )}
+
+        {duration !== null && (
+          <motion.div
+            className={`h-1 ${bar} rounded-full mt-2`}
+            initial={{ width: "100%" }}
+            animate={controls}
+          />
+        )}
       </div>
+
+      {/* Close button */}
+      {canClose && (
+        <button
+          onClick={handleClose}
+          className="absolute top-1.5 right-1.5 text-gray-300 group-hover:rotate-180- hover:rotate-360 transition-all duration-300 ease-in-out"
+        >
+          <X size={18}/>
+        </button>
+      )}
     </motion.div>
   )
 }

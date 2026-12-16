@@ -1,0 +1,4 @@
+{
+  "invalidProjectFolderSingle": "Ongeldig Pokémon Essentials project ({{project}}). Vereiste map ontbreekt: {{folders}}.",
+  "invalidProjectFolderMulti": "Ongeldig Pokémon Essentials project ({{project}}). Vereiste mappen ontbreken: {{folders}}."
+}

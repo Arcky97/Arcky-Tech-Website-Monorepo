@@ -1,7 +1,7 @@
 import { toastReducer } from "@/components/toasts/ToastReducer";
 import { ToastMessage, ToastPayload, ToastType } from "@/types/toasts.type";
 import { createContext, ReactNode, useContext, useEffect, useReducer, useRef } from "react";
-import { randomUUID } from "node:crypto";
+import { v4 as uuid } from "uuid";
 
 interface ToastContextValue {
   messages: ToastMessage[];
@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     const scope = isPersistentType(payload.type) ? "entry" : "global";
 
     const toast: ToastMessage = {
-      id: randomUUID(),
+      id: uuid(),
       title: payload.title,
       text: payload.message,
       type: payload.type,

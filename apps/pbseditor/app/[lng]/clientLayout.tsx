@@ -8,6 +8,7 @@ import { PBSTOC } from "@/components/PBSTOC";
 import { AutoTOCWrapper } from "@/components/AutoTOCWrapper";
 import { PBSConfigProvider } from "@/providers/PBSConfigProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
+import ToastManager from "@/components/toasts/ToastManager";
 
 export default function ClientLayout({ children}: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
@@ -42,6 +43,7 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
         <PBSConfigProvider>
           <MainRefContext.Provider value={mainRef}>
             <TOCProvider>
+              <ToastManager/>
               <MainLayoutWrapper
                 navbar={{
                   variant: "pbseditor",
@@ -51,7 +53,7 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
                   hasSidenav: true,
                   routes
                 }}
-              >
+              > 
                 <div className="relative flex overflow-hidden">
                   <Sidebar
                     menuItems={menuItems}
