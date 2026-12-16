@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html
       lang="en" className="">
-      <body id="root" className="min-h-screen flex flex-col overflow-hidden">
+      <body id="root" className="min-h-screen flex flex-col">
         <ClientLayout>{children}</ClientLayout>
       </body>
     </html>
