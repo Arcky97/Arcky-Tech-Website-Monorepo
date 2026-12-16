@@ -3,12 +3,10 @@ export const LANGUAGE_COOKIE = "i18next";
 // keep in sync with supportedLngs in i18n.config.ts
 export const LANGUAGE_LABELS = {
   // English
-  "en": "Egnlish",
   "en-GB": "English (United Kingdom)",
   "en-US": "English (United States)",
 
   // Nederlands
-  "nl": "Nederlands",
   "nl-NL": "Nederlands (Nederland)",
   "nl-BE": "Nederlands (België)",
 

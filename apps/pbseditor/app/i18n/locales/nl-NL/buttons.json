@@ -1,0 +1,42 @@
+{
+  "wiki": "Wiki",
+  "settings": "Instellingen",
+  "new": "Maak Nieuwe",
+  "edit": "Bewerk",
+  "remove": "Verwijder",
+  "addnew": "Voeg nieuwe toe",
+  "savechanges": "Sla op",
+  "changeproject": "Wijzig Project",
+  "showallsettings": "Toon alle instellingen",
+  "close": "Sluiten",
+  "finishsetup": "Beëindig Setup",
+  "encounters": {
+    "probability": "Pas Probability aan",
+    "encounterslot": "Nieuw Encounter Slot"
+  },
+  "mapmetadata": {
+    "row": {
+      "add": "Voeg rij toe",
+      "remove": "Verwijder rij"
+    },
+    "column": {
+      "add": "voeg kolom toe",
+      "remove": "Verwijder kolom"
+    }
+  },
+  "pokemon": {
+    "move": "Nieuwe Aanval",
+    "evolution": "Nieuwe Evolutie"
+  },
+  "forms": {
+    "move": "Nieuwe Aanval",
+    "evolution": "Nieuwe Evolutie"
+  },
+  "townmap": {
+    "remove": "Verwijder Punt"
+  },
+  "trainers": {
+    "pokemon": "Nieuwe Pokémon",
+    "item": "Nieuw Voorwerp"
+  }
+}

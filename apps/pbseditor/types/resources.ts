@@ -1,8 +1,8 @@
-import common from '../app/i18n/locales/en/common.json'
-import abilities from '../app/i18n/locales/en/abilities.json';
-import buttons from '../app/i18n/locales/en/buttons.json';
-import settings from '../app/i18n/locales/en/settings.json';
-import errors from '../app/i18n/locales/en/errors.json';
+import common from '../app/i18n/locales/en-GB/common.json'
+import abilities from '../app/i18n/locales/en-GB/abilities.json';
+import buttons from '../app/i18n/locales/en-GB/buttons.json';
+import settings from '../app/i18n/locales/en-GB/settings.json';
+import errors from '../app/i18n/locales/en-GB/errors.json';
 
 export const resources = {
   common,
