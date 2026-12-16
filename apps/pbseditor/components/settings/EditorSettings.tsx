@@ -2,6 +2,7 @@
 import { LabelAndTooltip, ToggleSwitch } from "ui";
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
 import {
+  getLanguageLabel,
   LANGUAGE_LABELS,
   SUPPORTED_LANGUAGES
 } from "@/config/languages";
@@ -28,7 +29,7 @@ export default function EditorSettings () {
         <InputSingleSelect
           width={"w-64"}
           initValue={config.preferences.language}
-          initLabel={LANGUAGE_LABELS[config.preferences.language] ?? config.preferences.language}
+          initLabel={getLanguageLabel(config.preferences.language)}
           handleChange={(e) => handleLanguageChange(String(e?.value))}
           options={SUPPORTED_LANGUAGES.map(lng => ({ label: LANGUAGE_LABELS[lng], value: lng }))}
         />
