@@ -1,4 +1,4 @@
-import settings from "@/app/i18n/locales/en/settings.json";
+import settings from "@/app/i18n/locales/en-GB/settings.json";
 
 type DefinitionOptions = typeof settings.definitions.options;
 
