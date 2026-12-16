@@ -36,6 +36,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const showMessage = (payload: ToastPayload) => {
     const existing = payload.title ? messageRef.current.find(t => t.type === "update") : null;
+    // eslint-disable-next-line react-hooks/purity
+    const timestamp = Date.now();
 
     if (existing) {
       updateMessage(existing.id, {
@@ -44,7 +46,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         type: payload.type,
         duration: payload.duration,
         remaining: payload.duration || 0,
-        lastStart: Date.now(),
+        lastStart: timestamp,
         buttons: payload.buttons
       });
       return;
@@ -62,7 +64,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       duration: payload.duration || null,
       canClose: payload.duration !== null || payload.canClose,
       remaining: payload.duration || 0,
-      lastStart: Date.now(),
+      lastStart: timestamp,
       pause: false,
       buttons: payload.buttons
     };

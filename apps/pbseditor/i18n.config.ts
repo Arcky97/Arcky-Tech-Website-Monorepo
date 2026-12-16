@@ -81,11 +81,11 @@ async function loadTranslations(
 
       translations = JSON.parse(content);
     } else {
-      const module = await import(
+      const translationModule = await import(
         `./app/i18n/locales/${language}/${namespace}.json`
       );
 
-      translations = module.default;
+      translations = translationModule.default;
     }
 
     if (!isRecord(translations)) {

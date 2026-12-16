@@ -90,6 +90,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     let requestId = 0;
 
     if (pathname === "/finance/test") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setGoogleAuthStatus("signed-in");
       return;
     }
@@ -150,7 +151,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
       cancelled = true;
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [isFinanceRoute]);
+  }, [isFinanceRoute, pathname]);
 
   const channelId = sessionUser?.youtube?.channelId;
   const lastRefreshCheck = useRef(0);
@@ -315,7 +316,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
 
   function handleGoogleLogin() {
     setGoogleAuthStatus("logging-in");
-    window.location.assign("/api/auth/google/login")
+    router.push("/api/auth/google/login")
   }
 
   async function handleGoogleLogout() {
@@ -331,7 +332,7 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
         throw new Error("Google logout failed.");
       }
 
-      window.location.assign("/finance");
+      router.push("/finance");
     } catch (error) {
       console.error(error);
       setGoogleAuthStatus("signed-in");

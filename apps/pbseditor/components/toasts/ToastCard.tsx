@@ -27,7 +27,7 @@ export default function ToastCard({ message, removeMessage, updateMessage }: Toa
     } else {
       controls.stop();
     }
-  }, [pause, remaining]);
+  }, [pause, remaining, controls, duration, id, removeMessage]);
 
   const handleClose = () => {
     controls.stop();
@@ -75,6 +75,7 @@ export default function ToastCard({ message, removeMessage, updateMessage }: Toa
           <div className="flex space-x-2 mt-3">
             {buttons.map(({ label, action, color }) => (
               <ColorButton
+                key={label}
                 color={color}
                 text={label}
                 padding="px-1.5 py-0"

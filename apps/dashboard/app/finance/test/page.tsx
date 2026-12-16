@@ -73,9 +73,9 @@ export default function FinanceTest() {
   const itemsRef = useRef<ItemInput[]>([]);
   const initializedRef = useRef(false);
 
-  const [isSaving, setIsSaving] = useState(false);
+  const [isSaving] = useState(false);
 
-  const [currentDate, setCurrentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10));
+  const [currentDate] = useState<string>(new Date().toLocaleDateString("sv-SE").slice(0, 10));
 
   const [activeModal, setActiveModal] = useState<"item" | "delete" | "settings" | null>(null);
   const [isVisible, setIsVisible] = useState(false);
@@ -398,7 +398,7 @@ export default function FinanceTest() {
               <thead className="bg-blue-400/10 text-xs uppercase tracking-wider text-gray-400">
                 <tr>
                   {(["name", "type", "amount", "currency", "method", "date", "action"]).map(item => (
-                    <th className="px-5 py-4 font-semibold">{item}</th>
+                    <th key={item} className="px-5 py-4 font-semibold">{item}</th>
                   ))}
                 </tr>
               </thead>

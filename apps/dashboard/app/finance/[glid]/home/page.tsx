@@ -9,7 +9,6 @@ import { CalendarDaysIcon, CalendarIcon, ChevronLeftIcon, ChevronRightIcon } fro
 import FinanceItemModal from "@/components/modals/FinanceItemModal";
 import DeleteConfirm from "@/components/modals/DeleteConfirm";
 import FinanceSettingsModal from "@/components/modals/FinanceSettingsModal";
-import InputSingleSelect from "ui/src/components/InputSingleSelect";
 import InputText from "ui/src/components/InputText";
 
 type FinanceItem = {
@@ -104,12 +103,6 @@ export default function FinanceHome() {
   };
 
   useEffect(() => {
-    itemsRef.current = items;
-    saveAllItems();
-  }, [items]);
-
-
-  useEffect(() => {
     let date;
     switch (period) {
       case "day": 
@@ -128,6 +121,7 @@ export default function FinanceHome() {
     const searchedItems = filteredItems.filter(
       item => item.name.includes(search)
     )
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setVisibleItems(searchedItems);
   }, [items, currentDate, period, search]);
 
@@ -157,7 +151,7 @@ export default function FinanceHome() {
       originalItemsRef.current[item.uid] = fields;
       lastSavedItemsRef.current[item.uid] = fields;
     });
-
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setItems(loadedItems);
   }, [itemQuery.data]);
 
@@ -282,20 +276,26 @@ export default function FinanceHome() {
     return current;
   }
 
-  const saveAllItems = async () => {
-    await Promise.all(
-      itemsRef.current.map(async item => {
-        const pending = getPendingSave(item);
-        if (!pending) return;
+  useEffect(() => {
+    itemsRef.current = items;
 
-        if (item.itemId !== undefined) {
-          await updateItemMutation.mutateAsync({ uid: item.uid, itemId: item.itemId, item: pending });
-        } else {
-          await createItemMutation.mutateAsync({ uid: item.uid, item: pending });
-        }
-      })
-    );
-  };
+    const saveAllItems = async () => {
+      await Promise.all(
+        itemsRef.current.map(async item => {
+          const pending = getPendingSave(item);
+          if (!pending) return;
+
+          if (item.itemId !== undefined) {
+            await updateItemMutation.mutateAsync({ uid: item.uid, itemId: item.itemId, item: pending });
+          } else {
+            await createItemMutation.mutateAsync({ uid: item.uid, item: pending });
+          }
+        })
+      );
+    };
+    
+    saveAllItems();
+  }, [items]);
 
   const convertDateToString = (date: Date):string => {
     return date.toLocaleDateString("sv-SE").slice(0, 10);

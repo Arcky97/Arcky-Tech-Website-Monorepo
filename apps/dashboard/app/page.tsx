@@ -1,4 +1,4 @@
-import { ColorButton } from "ui";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -15,9 +15,9 @@ export default function Home() {
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-400">Workspace</p>
           <p className="mt-4 text-3xl font-semibold text-slate-100">Everything you need in one place</p>
           <div className="mt-4 grid gap-4 text-sm text-slate-300 sm:grid-cols-2 lg:grid-cols-1">
-            <a className="border-t border-slate-700/80 pt-4" href="/youtube">YouTube Dashboard</a>
-            <a className="border-t border-slate-700/80 pt-4" href="/finance">Finance Tracking</a>
-            <a className="border-t border-slate-700/80 pt-4" href="/discord">Discord Bot Management</a>
+            <Link className="border-t border-slate-700/80 pt-4" href="/youtube">YouTube Dashboard</Link>
+            <Link className="border-t border-slate-700/80 pt-4" href="/finance">Finance Tracking</Link>
+            <Link className="border-t border-slate-700/80 pt-4" href="/discord">Discord Bot Management</Link>
           </div>
         </div>
       </div>

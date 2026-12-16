@@ -1,5 +1,4 @@
 "use client";
-import { ToastError } from "@/lib/ToastError";
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
 import { useToasts } from "@/providers/ToastProvider";
 import { selectProjectFolder } from "@/services/pbsProjectService";

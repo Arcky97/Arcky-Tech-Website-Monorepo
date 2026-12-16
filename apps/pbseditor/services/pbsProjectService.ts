@@ -13,7 +13,6 @@ export interface SelectedPBSProject {
 }
 
 export async function selectProjectFolder(language: string): Promise<SelectedPBSProject> {
-  const toasts: ToastPayload[] = [];
   if (!window.isSecureContext) {
     throw new ToastError(
       "Folder access requires a secure context (HTTPS or localhost)."

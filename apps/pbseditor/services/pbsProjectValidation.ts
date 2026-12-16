@@ -1,8 +1,6 @@
 import { PBS_PLUGIN_DEFINITIONS } from "./pbsPluginDefinitions";
-import { v4 as uuid } from "uuid";
 import { ToastPayload } from "@/types/toasts.type";
 import { ToastError } from "@/lib/ToastError";
-import i18nConfig from "@/i18n.config";
 
 const REQUIRED_FOLDERS = ["Graphics", "Plugins", "PBS"] as const;
 

@@ -1,4 +1,4 @@
-import { ColorButton, UnderConstruction } from "ui";
+import { UnderConstruction } from "ui";
 
 export default function Discord() {
   return (

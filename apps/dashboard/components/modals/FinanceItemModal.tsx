@@ -12,10 +12,11 @@ type FinanceItemModalProps = {
   onClose: () => void;
 }
 
-export default function FinanceItemModal ({ isVisible, item, onSave, onClose }: FinanceItemModalProps) {
+export default function FinanceItemModal ({ isVisible, item, onSave }: FinanceItemModalProps) {
   const [form, setForm] = useState<ItemInput>(item ?? createEmptyItem(new Date().toLocaleDateString("sv-SE")));
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (item) setForm(item);
   }, [item]);
 
