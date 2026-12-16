@@ -13,6 +13,7 @@ import ToastManager from "@/components/toasts/ToastManager";
 export default function ClientLayout({ children}: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
+  const locale = pathname.split("/").filter(Boolean)[0] ?? "en-GB";
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
 
@@ -59,7 +60,7 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
                     menuItems={menuItems}
                     docType="main"
                     mainDocs={/^\/[^/]+\/?$/.test(pathname)}
-                    stripPrefix={(p) => p.replace(/^\/[^/]+(?=\/|$)/, "") || "/"}
+                    basePath={`/${locale}`}
                     isOpen={sidebarOpen}
                     onClose={() => setSidebarOpen(false)}
                   />

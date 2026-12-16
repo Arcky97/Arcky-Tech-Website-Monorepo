@@ -6,7 +6,7 @@ import type { PBSConfig, PBSUserPreferences, PBSProjectConfig, PBSCustomDefiniti
 
 import { DEFAULT_CONFIG } from "@/config/defaultConfig";
 import { loadPBSConfig, savePBSConfig } from "@/services/pbsConfigStorage";
-import { LANGUAGE_COOKIE, setLanguageCookie } from "@/config/languages";
+import { LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, setLanguageCookie } from "@/config/languages";
 import { usePathname, useRouter } from "next/navigation";
 import PBSConfigModal from "@/components/settings/PBSConfigModal";
 
@@ -207,12 +207,28 @@ const PBSConfigContext =
 
     // persist first, then switch route: navigating remounts this provider and would drop pending state
     const applyLanguage = useCallback((lng: string) => {
-      const segments = pathname.split("/");
-      if (segments[1] === lng) return;
+      const pathSegments = pathname.split("/").filter(Boolean);
+      const currentLocale = pathSegments[0];
+      
+      const currentIsLocale = (
+        SUPPORTED_LANGUAGES as readonly string[]
+      ).includes(currentLocale);
+
+      const routeSegments = currentIsLocale
+        ? pathSegments.slice(1)
+        : pathSegments;
+
+      const nextPath = `/${[lng, ...routeSegments].join("/")}${
+        window.location.search
+      }${window.location.hash}`;
+
+      if (pathname === nextPath.split(/[?#]/)[0]) {
+        setLanguageCookie(lng);
+        return;
+      }
 
       setLanguageCookie(lng);
-      segments[1] = lng;
-      router.push(segments.join("/") + window.location.hash);
+      router.replace(nextPath);
     }, [pathname, router]);
 
     const closeConfigModal = useCallback(async () => {

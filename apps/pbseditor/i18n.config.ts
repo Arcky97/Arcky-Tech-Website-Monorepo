@@ -3,21 +3,32 @@ import type { I18nConfig } from "next-i18next/proxy";
 type Translations = Record<string, unknown>;
 
 const supportedLngs = [
-  "en-US",
+  "de-AT",
+  "de-CH",
+  "de-DE",
   "en-GB",
-  "nl-NL",
-  "nl-BE",
-  "pt-PT",
-  "pt-BR",
+  "en-US",
   "es-ES",
   "es-MX",
+  "fr-BE",
+  "fr-FR",
+  "ja-JP",
+  "nl-BE",
+  "nl-NL",
+  "pt-BR",
+  "pt-PT",
+  "zh-CN",
+  "zh-TW",
 ] as const;
 
 const regionalFallbacks: Record<string, string> = {
-  "en-GB": "en-US",
-  "nl-BE": "nl-NL",
-  "pt-BR": "pt-PT",
+  "de-AT": "de-DE",
+  "de-CH": "de-DE",
+  "en-US": "en-GB",
   "es-MX": "es-ES",
+  "fr-BE": "fr-FR",
+  "nl-NL": "nl-BE",
+  "pt-BR": "pt-PT",
 };
 
 const namespaces = [
