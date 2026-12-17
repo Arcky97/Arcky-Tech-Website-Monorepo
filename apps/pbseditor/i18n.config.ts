@@ -33,10 +33,28 @@ const regionalFallbacks: Record<string, string> = {
 
 const namespaces = [
   "abilities",
-  "common",
+  "berryplants",
   "buttons",
-  "settings",
+  "common",
+  "encounters",
   "errors",
+  "footer",
+  "forms",
+  "home",
+  "imports",
+  "items",
+  "mapmetadata",
+  "modals",
+  "moves",
+  "nav",
+  "pokemon",
+  "settings",
+  "tabs",
+  "toasts",
+  "townmap",
+  "trainers",
+  "trainertypes",
+  "types"
 ] as const;
 
 // Check whether a value is a plain translation object.

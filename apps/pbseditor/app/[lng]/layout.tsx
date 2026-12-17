@@ -31,8 +31,8 @@ export default async function RootLayout({
   const resources = getResources(i18n);
 
   return (
-    <html lang={lng} className="bg-gray-900">
-      <body id="root" className="min-h-screen flex flex-col bg-gray-900">
+    <html lang={lng}>
+      <body id="root" className="min-h-dvh flex flex-col bg-gray-900">
         <I18nProvider language={lng} resources={resources}>
           <ClientLayout>{children}</ClientLayout>
         </I18nProvider>

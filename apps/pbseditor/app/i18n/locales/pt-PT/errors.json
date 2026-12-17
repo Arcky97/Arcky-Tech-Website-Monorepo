@@ -1,4 +1,4 @@
 {
   "invalidProjectFolderSingle": "Invalid Pokémon Essentials project ({{project}}). Missing required folder: {{folders}}.",
-  "invalidProjectFolderMulti": "Ivalid Pokémon Essentials project ({{project}}). Missing required folders: {{folders}}."
+  "invalidProjectFolderMulti": "Invalid Pokémon Essentials project ({{project}}). Missing required folders: {{folders}}."
 }
