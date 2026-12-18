@@ -17,7 +17,6 @@ export default function Contact() {
 
         {/* Contact form goes here */}
         <ContactForm/>
-
         <p className="text-lg text-gray-300">
           You can also find me on my{" "}
           <Link href="https://discord.gg/HK99jTNqS2" className="font-semibold text-white">Discord server</Link>.
