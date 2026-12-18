@@ -16,6 +16,7 @@ type EntryTabsProps = {
 }
 
 export default function EntryTabs({ header, activeEntries, activeUid, blankEntry, allEntries, setActiveEntries, setActiveUid, createNewEntry, isEntryDirty }: EntryTabsProps ) {
+/*
   const [showOverflow, setShowOverflow] = useState(false);
   const tabsRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -248,7 +249,7 @@ export default function EntryTabs({ header, activeEntries, activeUid, blankEntry
       if (next) setActiveUid(next.uid);
     }
   };
-
+*/
   return (
     <div className="flex items-center gap-2 sticky top-0 z-20 w-full bg-gray-900 rounded-t-lg">
       {/* Tabs Container */}
