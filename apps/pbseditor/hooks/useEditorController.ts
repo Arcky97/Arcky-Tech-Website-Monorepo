@@ -10,5 +10,5 @@ type EditorControllerProps = {
 }
 
 export function useEditorController({ pbsType, header, parser, stringifier, configKeys, blankEntry, otherFiles}: EditorControllerProps) {
-
+  
 }
