@@ -112,7 +112,6 @@ export default async function Page({
   const headerPost = posts.find(p => p.name === 'header');
 
   const pageLayout = headerPost?.layout || null;
-
   const styles = getStyles(pageLayout);
 
   return (

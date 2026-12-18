@@ -3,7 +3,7 @@ import { InfoCards } from "@/components/InfoCards";
 
 export default function Home() {
   return (
-    <article className="flex flex-col items-center h-full text-white">
+    <article className="flex flex-col items-center h-full text-white mb-8">
       {/* Hero Section */}
       <section className="text-center w-7/8 lg:w-6/8">
         <h1 className="head1">Welcome to Arcky-Tech</h1>
