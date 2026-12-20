@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   output: "standalone",
   transpilePackages: ["ui"],
+  agentRules: false,
   pageExtensions: ["ts", "tsx", "md", "mdx"],
   images: {
     remotePatterns: [
