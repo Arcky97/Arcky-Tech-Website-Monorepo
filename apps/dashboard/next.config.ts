@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   transpilePackages: ["ui"],
   agentRules: false,
+  experimental: {
+    agentUpgrade: false
+  },
   pageExtensions: ["ts", "tsx", "md", "mdx"],
   images: {
     remotePatterns: [

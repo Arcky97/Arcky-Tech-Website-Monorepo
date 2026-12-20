@@ -1,5 +1,5 @@
 export const formatTransactionDate = (dateString: string, period: "day" | "month" | "year") => {
-  const date = new Date(dateString);
+  const date = new Date(`${dateString}T00:00:00`);
 
   const target = new Date(date);
   target.setHours(0, 0, 0, 0);

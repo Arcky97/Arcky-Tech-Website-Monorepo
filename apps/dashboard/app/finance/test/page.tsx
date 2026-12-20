@@ -468,7 +468,6 @@ export default function FinanceTest() {
       )}
       {activeModal === "settings" && (
         <FinanceSettingsModal
-
         />
       )}
     </section>
