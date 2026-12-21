@@ -7,9 +7,9 @@ import { usePbsStorage } from "@/hooks/editor/usePBSStorage";
 
 import { ToastError } from "@/lib/ToastError";
 
-import { parserMap } from "@/lib/loaders/loadDataMain";
-
 import getStartAndEndIndex from "@/utils/getStartAndEndIndex";
+
+import { parserMap } from "@/config/parserMap";
 
 import type {
   PBSSchema,
@@ -38,6 +38,7 @@ interface UsePbsPersistenceOptions<S extends PBSSchema> {
   configKeys?: string[];
   otherFiles?: OtherFileConfig[];
 }
+
 
 export function usePbsPersistence<S extends PBSSchema>({
   pbsType,

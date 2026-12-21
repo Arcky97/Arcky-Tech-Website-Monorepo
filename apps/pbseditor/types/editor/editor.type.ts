@@ -41,7 +41,7 @@ export interface EditorFileData<S extends PBSSchema> {
 }
 
 export interface EditorOtherEntries {
-  map_metadaa?: {
+  map_metadata?: {
     id: string;
     name: string;
   }[];

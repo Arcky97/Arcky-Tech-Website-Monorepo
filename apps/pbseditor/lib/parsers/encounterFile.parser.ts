@@ -1,6 +1,6 @@
 import type { Encounter, EncounterType, EncounterParseResult } from "@/types/pbs/encounter.type";
 
-export default function parseEncountesFile(
+export default function parseEncountersFile(
   content: string 
 ): EncounterParseResult {
   const lines = content.split(/\r?\n/);
