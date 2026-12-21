@@ -15,6 +15,7 @@ export default function ProjectSettings () {
   const { config, updateProject } = usePBSConfig();
   const { showMessage } = useToasts();
   const { handleError } = useToastError();
+  
   const handleSelectProjectFolder = async () => {
     try {
       const project = await selectProjectFolder(i18n.language);

@@ -93,3 +93,30 @@ export async function requestFolderPermission(
     await handle.requestPermission(options)
   ) === "granted";
 }
+
+export async function getPBSDirectory(): Promise<FileSystemDirectoryHandle> {
+  const root = await getProjectFolder();
+
+  if (!root) {
+    throw new ToastError(
+      "No Pokémon Essentials project directory has been selected."
+    );
+  }
+
+  if (!(await requestFolderPermission(root))) {
+    throw new ToastError(
+      "Permission to access the project directory was denied."
+    );
+  }
+
+  for await (const [name, handle] of root.entries()) {
+    if (
+      handle.kind === "directory" && 
+      name.toLowerCase() === "pbs"
+    ) {
+      return root.getDirectoryHandle(name);
+    }
+  }
+
+  throw new ToastError("PBS directory was not found.");
+}

@@ -1,0 +1,201 @@
+import { useRef } from "react";
+
+import { useEditorState } from "./useEditorState";
+import { useEditorTabs } from "./useEditorTabs";
+import { useEditorValidation } from "./useEditorValidation";
+import { useEditorNavigation } from "./useEditorNavigation";
+import { useEditorCommands } from "./useEditorCommands";
+
+import { usePbsPersistence } from "../persistence/usePbsPersistence";
+
+import type { 
+  PBSSchema, 
+  PBSParseResult, 
+  PBSEditorEntry, 
+  PBSStringifyEntry 
+} from "@/types/pbs/pbs.type";
+
+import type { 
+  EditorHeader, 
+  OtherFileConfig 
+} from "@/types/editor/editor.type";
+import { usePbsStorage } from "./usePBSStorage";
+
+interface EditorControllerOptions<S extends PBSSchema> {
+  pbsType: string;
+
+  header: EditorHeader;
+
+  parser: (content: string) => PBSParseResult<S>;
+
+  stringifier: (entry: PBSStringifyEntry<S>) => string[];
+
+  blankEntry: () => PBSEditorEntry<S>;
+
+  configKeys?: string[];
+  
+  otherFiles?: OtherFileConfig[];
+}
+
+export function useEditorController<S extends PBSSchema>({
+  pbsType,
+  header,
+  parser,
+  stringifier,
+  blankEntry,
+  configKeys = [],
+  otherFiles = []
+}: EditorControllerOptions<S>){
+
+  const isSyncingAfterSave = useRef(false);
+
+  // Storage 
+  const storage = usePbsStorage();
+
+  // Persistence
+  const persistence = usePbsPersistence<S>({
+    pbsType, 
+    parser,
+    stringifier,
+    storage
+  });
+
+  // Tabs
+  const tabs = useEditorTabs<S>({
+    files: persistence.files,
+    allEntries: persistence.allEntries,
+    otherEntries: persistence.otherEntries
+  });
+
+  // Editor State
+  const state = useEditorState<S>({
+    header,
+    activeUid: tabs.activeUid,
+    activeEntries: tabs.activeEntries,
+    allEntries: persistence.allEntries,
+    setActiveUid: tabs.setActiveUid,
+    setActiveEntries: tabs.setActiveEntries,
+    blankEntry,
+    otherEntries: persistence.otherEntries
+  });
+
+  // Editor Actions
+  const editorActions = {
+    onFileChange: (file: string) =>
+      state.changeEntry(tabs.activeIndex, {
+        type: "file",
+        file
+      }),
+
+    onSelectChange: (id: string) =>
+      state.changeEntry(tabs.activeIndex, {
+        type: "select",
+        id
+      }),
+
+    onFieldChange: <K extends keyof PBSEditorEntry<S>>(
+      path: K,
+      value: PBSEditorEntry<S>[K]
+    ) => 
+      state.changeEntry(tabs.activeIndex, {
+        type: "field",
+        path,
+        value 
+      }),
+
+    onOverwrite: () =>
+      state.changeEntry(tabs.activeIndex, {
+        type: "overwrite"
+      }),
+
+    onNew: () => {
+      state.changeEntry(tabs.activeIndex, {
+        type: "new"
+      });
+
+      window.dispatchEvent(new CustomEvent("editor-new"));
+    },
+
+    onReset: () => {
+      state.changeEntry(tabs.activeIndex, {
+        type: "reset"
+      });
+
+      window.dispatchEvent(new CustomEvent("editor-reset"));
+    }
+  };
+
+  // Navigation
+  const navigation = useEditorNavigation<S>({
+    activeUid: tabs.activeUid,
+    activeEntries: tabs.activeEntries,
+    allEntries: persistence.allEntries,
+    onSelectChange: editorActions.onSelectChange
+  });
+
+  // Validation
+  const validation = useEditorValidation<S>({
+    header,
+    activeEntry: tabs.activeEntry,
+    activeEntries: tabs.activeEntries,
+    allEntries: persistence.allEntries,
+    isEntryDirty: state.isEntryDirty,
+    isSyncingAfterSave
+  });
+
+  // Commands
+  const commands = useEditorCommands<S>({
+    header,
+    activeUid: tabs.activeUid,
+    activeEntries: tabs.activeEntries,
+    allEntries: persistence.allEntries,
+    files: persistence.files,
+    setActiveUid: tabs.setActiveUid,
+    setActiveEntries: tabs.setActiveEntries,
+    createNewEntry: tabs.createNewEntry,
+    isEntryDirty: state.isEntryDirty,
+    saveEntry: persistence.saveEntry,
+    deleteEntry: persistence.deleteEntry,
+    getDirtyEntries: state.getDirtyEntries,
+    getDuplicateInfo: validation.getDuplicateInfo,
+    isSyncingAfterSave
+  });
+
+  return {
+    // Active Tabs
+    activeIndex: tabs.activeIndex,
+    activeEntry: tabs.activeEntry,
+    activeUid: tabs.activeUid,
+    activeEntries: tabs.activeEntries,
+
+    // Tabs
+    allEntries: persistence.allEntries,
+    otherEntries: persistence.otherEntries,
+    configValues: persistence.configValues,
+
+    // Validation
+    entryState: validation.entryState,
+    isEntryDirty: state.isEntryDirty,
+
+    // Navigaion
+    navigation: {
+      handleNav: navigation.handleNav,
+      state: navigation.navState
+    },
+
+    // Tabs
+    setActiveUid: tabs.setActiveUid,
+    setActiveEntries: tabs.setActiveEntries,
+    createNewEntry: tabs.createNewEntry,
+
+    // Actions
+    editorActions,
+
+    // Commands
+    isSavingAll: commands.isSavingAll,
+    handleImport: commands.handleImport,
+    handleSave: commands.handleSave,
+    handleSaveAll: commands.handleSaveAll,
+    handleDelete: commands.handleDelete
+  };
+}

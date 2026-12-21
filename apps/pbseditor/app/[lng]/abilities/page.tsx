@@ -1,6 +1,4 @@
 "use client";
-import EntryTabs from "@/components/tabMenu/EntryTabs";
-import { useEditorController } from "@/hooks/useEditorController";
 import { blankAbility } from "@/lib/blankEntries/abilityEntry.blank";
 import parseAbilitiesFile from "@/lib/parsers/abilitiesFile.parser";
 import stringifyAbilitiesObject from "@/lib/stringifiers/abilitiesObject.stringifier";
@@ -14,15 +12,6 @@ export default function Abilites() {
   const { t: tAbilities } = useT('abilities');
   const { t: tCommon } = useT('common');
   const { t: tButtons } = useT('buttons');
-
-  const controller = useEditorController({
-    pbsType: "abilities",
-    header: { singular: "Ability", plural: "Abilities" },
-    parser: parseAbilitiesFile,
-    stringifier: stringifyAbilitiesObject,
-    configKeys: ["abilityFlags"],
-    blankEntry: blankAbility
-  })
 
   return (
     <div className="px-3">

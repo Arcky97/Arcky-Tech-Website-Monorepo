@@ -1,0 +1,27 @@
+import { PBSEditorEntry } from "@/types/pbs/pbs.type";
+
+export default function getStartAndEndIndex (entries, idx, lines) {
+  let startLine = entries[idx].lines.id;
+  for (let i = startLine - 1; i >= 0; i--) {
+    if (lines[i].trim().startsWith("#-------------------------------")) {
+      startLine = i;
+      break;
+    }
+    if (lines[i].trim().startsWith("[") && i < startLine) {
+      break;
+    }
+  }
+
+  let endLine = lines.length;
+  for (let i = entries[idx].lines.id + 1; i < lines.length; i++) {
+    if (
+      lines[i].trim().startsWith("#-------------------------------") ||
+      lines[i].trim().startsWith("[")
+    ) {
+      endLine = i;
+      break;
+    }
+  }
+
+  return { startLine, endLine };
+}
