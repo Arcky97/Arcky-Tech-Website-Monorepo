@@ -1,7 +1,8 @@
 import type {
   PBSSchema,
   PBSEditorEntry,
-  PBSParseResult
+  PBSParseResult,
+  PBSEntry
 } from "@/types/pbs/pbs.type";
 import { PBSCustomDefinitions, PBSProjectConfig, PBSUserPreferences } from "../pbsConfig";
 
@@ -64,3 +65,75 @@ export type EditorConfigKey =
   | keyof PBSUserPreferences
   | keyof PBSProjectConfig
   | keyof PBSCustomDefinitions;
+
+export type EditorFieldKey<S extends PBSSchema> =
+  keyof Omit<PBSEditorEntry<S>, "lines">;
+
+export type EditorAction<S extends PBSSchema> =
+  | {
+      type: "field";
+      path: EditorFieldKey<S>;
+      value: string;
+    }
+  | {
+      type: "file";
+      file: string;
+    }
+  | {
+      type: "select";
+      id: string;
+    }
+  | {
+      type: "overwrite";
+    }
+  | {
+      type: "new";
+    }
+  | {
+      type: "reset";
+    };
+
+export interface EditorEntryState {
+  overwrite: boolean;
+  new: boolean;
+  import: boolean;
+  save: boolean;
+  saveAll: boolean;
+  reset: boolean;
+  delete: boolean;
+}
+
+export interface EditorDuplicateInfo {
+  isDuplicate: boolean;
+  message?: string;
+}
+
+export type EditorNavAction =
+  | "first"
+  | "previous"
+  | "next"
+  | "last";
+
+export type EditorNavState = Record<EditorNavAction, boolean>;
+
+export interface DuplicateEntryResult {
+  isDuplicate: boolean;
+}
+
+export interface SaveEntryInput<S extends PBSSchema> {
+  id: string;
+  entry: PBSEditorEntry<S>;
+  file: string;
+  overwrite: boolean;
+}
+
+export interface SavedEntry<S extends PBSSchema> {
+  file: string;
+  entry: PBSEntry<S>;
+}
+
+export interface SaveEntriesResult<S extends PBSSchema> {
+  success: true;
+  data: EditorFileData<S>[];
+  savedEntries: SavedEntry<S>[];
+}

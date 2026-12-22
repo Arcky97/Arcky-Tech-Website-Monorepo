@@ -7,9 +7,9 @@ import { usePbsStorage } from "@/hooks/editor/usePBSStorage";
 
 import { ToastError } from "@/lib/ToastError";
 
-import getStartAndEndIndex from "@/utils/getStartAndEndIndex";
+import { parserMap, getPBSParseType } from "@/lib/parsers/parserMap";
 
-import { parserMap } from "@/config/parserMap";
+import getStartAndEndIndex from "@/utils/getStartAndEndIndex";
 
 import type {
   PBSSchema,
@@ -24,7 +24,10 @@ import type {
   EditorOtherEntries,
   OtherFileConfig,
   SaveEntryResult,
-  DeleteEntryResult
+  DeleteEntryResult,
+  EditorConfigKey,
+  SaveEntryInput,
+  SaveEntriesResult
 } from "@/types/editor/editor.type";
 
 interface UsePbsPersistenceOptions<S extends PBSSchema> {
@@ -35,10 +38,9 @@ interface UsePbsPersistenceOptions<S extends PBSSchema> {
 
   stringifier: (entry: PBSStringifyEntry<S>) => string[];
 
-  configKeys?: string[];
+  configKeys?: readonly EditorConfigKey[];
   otherFiles?: OtherFileConfig[];
 }
-
 
 export function usePbsPersistence<S extends PBSSchema>({
   pbsType,
@@ -106,7 +108,10 @@ export function usePbsPersistence<S extends PBSSchema>({
         continue;
       }
 
-      const relatedParser = parserMap[name as keyof typeof parserMap];
+      const parserType = getPBSParseType(name);
+
+      const relatedParser = 
+        parserMap[parserType as keyof typeof parserMap];
 
       if (!relatedParser) {
         throw new ToastError(
@@ -361,6 +366,12 @@ export function usePbsPersistence<S extends PBSSchema>({
     },
     [loadFile, storage, reloadEntries, header]
   );
+
+  const saveEntries = async (
+    changes: SaveEntryInput<S>[]
+  ): Promise<SaveEntriesResult<S>> => {
+    // Batch save implementation
+  }
 
   return {
     files,

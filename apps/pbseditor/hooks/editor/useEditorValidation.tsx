@@ -1,28 +1,44 @@
-import { useCallback, useEffect, useMemo, type RefObject } from "react";
+"use client";
+import { useCallback, useEffect, useMemo } from "react";
 import { useT } from "next-i18next/client";
-
 import { useToasts } from "@/providers/ToastProvider";
+import checkDuplicateEntry from "@/lib/checkDuplicateEntry";
 
-import type {
-  EditorFileData,
-  EditorHeader,
-  EditorTab
-} from "@/types/editor/editor.type";
+import type { RefObject } from "react";
+
 import type { PBSSchema } from "@/types/pbs/pbs.type";
 
-export interface DuplicateInfo {
-  isDuplicate: boolean;
-  message?: string;
-}
+import type {
+  EditorHeader,
+  EditorTab,
+  EditorFileData,
+  EditorEntryState,
+  EditorDuplicateInfo 
+} from "@/types/editor/editor.type";
+import { resources } from "@/types/resources";
 
 interface UseEditorValidationOptions<S extends PBSSchema> {
   header: EditorHeader;
+
   activeEntry?: EditorTab<S>;
   activeEntries: EditorTab<S>[];
+
   allEntries: EditorFileData<S>[];
+
   isEntryDirty: (entry?: EditorTab<S>) => boolean;
-  isSyncingAfterSaveRef: RefObject<boolean>;
+
+  isSyncingAfterSave: RefObject<boolean>;
 }
+
+const DEFAULT_ENTRY_STATE: EditorEntryState = {
+  overwrite: false,
+  new: false,
+  import: false,
+  save: false,
+  saveAll: false,
+  reset: false,
+  delete: false 
+};
 
 export function useEditorValidation<S extends PBSSchema>({
   header,
@@ -30,110 +46,99 @@ export function useEditorValidation<S extends PBSSchema>({
   activeEntries,
   allEntries,
   isEntryDirty,
-  isSyncingAfterSaveRef
+  isSyncingAfterSave
 }: UseEditorValidationOptions<S>) {
+  const { t: tToasts } = useT("toasts");
   const { showMessage, clearMessageForEntry } = useToasts();
-  const { t } = useT("toasts");
+
+  const headerKey = header.plural.toLowerCase().replace(/\s+/g, "") as keyof typeof resources;
+
+  const { t: tHeader } = useT(headerKey);
 
   const getDuplicateInfo = useCallback(
-    (entry?: EditorTab<S>): DuplicateInfo => {
-      const updatedId = entry?.data.id.trim();
-
-      if (!entry || !updatedId) {
+    (entry?: EditorTab<S>) => {
+      if (!entry) {
         return { isDuplicate: false };
       }
 
-      const updatedLineId = entry.data.lines.id;
-      const isNewEntry = typeof updatedLineId !== "number";
-
-      const isDuplicate = allEntries.some(file =>
-        file.data.entries.some(existing => {
-          if (existing.id !== updatedId) return false;
-
-          if (
-            file.name === entry.file &&
-            !isNewEntry &&
-            entry.ui.overwrite
-          ) {
-            return existing.lines.id !== updatedLineId;
-          }
-
-          return true;
-        })
+      return checkDuplicateEntry(
+        allEntries,
+        entry.data,
+        entry.ui.overwrite,
+        entry.file
       );
-
-      return {
-        isDuplicate,
-        message: isDuplicate
-          ? t("toasts.duplicate", {
-              header: header.singular,
-              dataId: updatedId,
-              defaultValue:
-                `${header.singular} "${updatedId}" already exists.`
-            })
-          : undefined
-      };
     },
-    [allEntries, header.singular, t]
+    [allEntries]
   );
 
-  useEffect(() => {
-    if (!activeEntry || isSyncingAfterSaveRef.current) return;
+  const entryState = useMemo<EditorEntryState>(() => {
+    if (!activeEntry) {
+      return DEFAULT_ENTRY_STATE;
+    }
 
-    const { isDuplicate, message } = getDuplicateInfo(activeEntry);
+    const hasChanges = isEntryDirty(activeEntry);
+
+    const isPersisted = 
+      typeof activeEntry.initData.lines.id === "number";
+
+    const { isDuplicate } = getDuplicateInfo(activeEntry);
+
+    const dirtyCount = activeEntries.filter(
+      isEntryDirty
+    ).length;
+
+    return {
+      overwrite: isPersisted,
+      new: isPersisted,
+      import: !activeEntry.ui.isImported,
+
+      save:
+        hasChanges &&
+        !isDuplicate &&
+        Boolean(activeEntry.data.id),
+
+      saveAll:
+        dirtyCount > 1,
+      
+      reset: hasChanges,
+
+      delete:
+        isPersisted &&
+        !isDuplicate 
+    };
+  }, [
+    activeEntry,
+    activeEntries,
+    isEntryDirty,
+    getDuplicateInfo
+  ]);
+
+  useEffect(() => {
+    if (!activeEntry) return;
+    if (isSyncingAfterSave.current) return;
+
+    const { isDuplicate } = getDuplicateInfo(activeEntry);
 
     if (isDuplicate) {
       showMessage({
         entryUid: activeEntry.uid,
-        message: message ??
-          `${header.singular} "${activeEntry.data.id}" already exists.`,
+        message: tToasts("duplicate", {
+          header: tHeader("header.name"),
+          dataId: activeEntry.data.id
+        }),
         type: "warning"
       });
-      return;
+    } else {
+      clearMessageForEntry(activeEntry.uid);
     }
-
-    clearMessageForEntry(activeEntry.uid);
   }, [
     activeEntry,
+    getDuplicateInfo,
+    isSyncingAfterSave,
+    showMessage,
     clearMessageForEntry,
-    getDuplicateInfo,
-    header.singular,
-    isSyncingAfterSaveRef,
-    showMessage
-  ]);
-
-  const entryState = useMemo(() => {
-    if (!activeEntry) return {};
-
-    const hasChanges = isEntryDirty(activeEntry);
-    const isExisting =
-      typeof activeEntry.initData.lines.id === "number" &&
-      !hasChanges;
-    const duplicate =
-      getDuplicateInfo(activeEntry).isDuplicate;
-
-    return {
-      overwrite: !isExisting,
-      new: !isExisting,
-      import: !activeEntry.ui.isImported,
-      save: hasChanges &&
-        !duplicate &&
-        Boolean(activeEntry.data.id.trim()),
-      saveAll:
-        hasChanges &&
-        activeEntries.some(
-          entry =>
-            entry.uid !== activeEntry.uid &&
-            isEntryDirty(entry)
-        ),
-      reset: hasChanges,
-      delete: isExisting && !duplicate
-    };
-  }, [
-    activeEntries,
-    activeEntry,
-    getDuplicateInfo,
-    isEntryDirty
+    tToasts,
+    tHeader
   ]);
 
   return {

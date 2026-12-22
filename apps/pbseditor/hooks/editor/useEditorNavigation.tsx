@@ -1,16 +1,15 @@
+"use client";
+
 import { useCallback, useMemo } from "react";
 
-import type {
-  EditorFileData,
-  EditorTab
-} from "@/types/editor/editor.type";
 import type { PBSSchema } from "@/types/pbs/pbs.type";
 
-export type EditorNavigationAction =
-  | "first"
-  | "previous"
-  | "next"
-  | "last";
+import type {
+  EditorTab,
+  EditorFileData,
+  EditorNavAction,
+  EditorNavState
+} from "@/types/editor/editor.type"
 
 interface UseEditorNavigationOptions<S extends PBSSchema> {
   activeUid: string | null;
@@ -19,99 +18,94 @@ interface UseEditorNavigationOptions<S extends PBSSchema> {
   onSelectChange: (id: string) => void;
 }
 
+const DEFAULT_NAV_STATE: EditorNavState = {
+  first: false,
+  previous: false,
+  next: false,
+  last: false
+};
+
 export function useEditorNavigation<S extends PBSSchema>({
   activeUid,
   activeEntries,
   allEntries,
   onSelectChange
 }: UseEditorNavigationOptions<S>) {
+  
   const activeEntry = useMemo(
     () => activeEntries.find(entry => entry.uid === activeUid),
     [activeEntries, activeUid]
   );
 
-  const file = useMemo(
-    () =>
-      activeEntry
-        ? allEntries.find(item => item.name === activeEntry.file)
-        : undefined,
-    [activeEntry, allEntries]
+  const activeFile = useMemo(
+    () => allEntries.find(file => file.name === activeEntry?.file),
+    [allEntries, activeEntry?.file]
   );
 
-  const entryIndex =
-    file?.data.entries.findIndex(
-      entry => entry.id === activeEntry?.selectedId
-    ) ?? -1;
+  const entries = activeFile?.data.entries ?? [];
 
-  const navState = useMemo(() => {
-    if (!file || entryIndex < 0) {
-      return {
-        first: false,
-        previous: false,
-        next: false,
-        last: false
-      };
+  const entryIndex = entries.findIndex(
+    entry => entry.uid === activeEntry?.selectedId
+  );
+
+  // Navigation state
+  const navState = useMemo<EditorNavState>(() => {
+    if (
+      !activeEntry ||
+      !entries.length || 
+      entryIndex === -1
+    ) {
+      return DEFAULT_NAV_STATE
     }
 
-    const lastIndex = file.data.entries.length - 1;
+    const lastIndex = entries.length - 1;
+
     return {
       first: entryIndex > 0,
       previous: entryIndex > 0,
       next: entryIndex < lastIndex,
       last: entryIndex < lastIndex
     };
-  }, [entryIndex, file]);
+  }, [activeEntry, entries, entryIndex]);
 
+  // Navigate between entries
   const handleNav = useCallback(
-    (action: EditorNavigationAction) => {
-      if (!file || entryIndex < 0) return;
+    (action: EditorNavAction): void => {
+      if (
+        !activeEntry || 
+        !entries.length ||
+        entryIndex === -1
+      ) return;
 
-      const lastIndex = file.data.entries.length - 1;
-      const openIndexes = new Set(
-        activeEntries
-          .filter(entry => entry.file === file.name)
-          .map(entry =>
-            file.data.entries.findIndex(
-              item => item.id === entry.selectedId
-            )
-          )
-          .filter(index => index >= 0)
-      );
+      const lastIndex = entries.length - 1;
 
-      let nextIndex: number;
+      let targetIndex: number;
 
       switch (action) {
         case "first":
-          nextIndex = 0;
+          targetIndex = 0;
           break;
-        case "last":
-          nextIndex = lastIndex;
-          break;
+        
         case "previous":
-          nextIndex = Math.max(0, entryIndex - 1);
-          while (nextIndex > 0 && openIndexes.has(nextIndex)) {
-            nextIndex--;
-          }
+          targetIndex = Math.max(0, entryIndex - 1);
           break;
+
         case "next":
-          nextIndex = Math.min(lastIndex, entryIndex + 1);
-          while (
-            nextIndex < lastIndex &&
-            openIndexes.has(nextIndex)
-          ) {
-            nextIndex++;
-          }
+          targetIndex = Math.min(lastIndex, entryIndex + 1);
           break;
-        default:
-          return;
+
+        case "last":
+          targetIndex = lastIndex;
+          break;
       }
 
-      const nextEntry = file.data.entries[nextIndex];
-      if (nextEntry && nextIndex !== entryIndex) {
-        onSelectChange(nextEntry.id);
-      }
+      const target = entries[targetIndex];
+
+      if (!target) return;
+
+      onSelectChange(target.id);
     },
-    [activeEntries, entryIndex, file, onSelectChange]
+    [activeEntry, entries, entryIndex, onSelectChange]
   );
 
   return {

@@ -1,3 +1,5 @@
 {
-  "emptyFile": "File {{file}} is empty!"
+  "emptyFile": "File {{file}} is empty!",
+  "newEntry": "New {{header}}",
+  "unnamed": "Unnamed"
 }

@@ -16,6 +16,8 @@ import type {
 } from "@/types/pbs/pbs.type";
 
 import type { 
+  EditorConfigKey,
+  EditorFieldKey,
   EditorHeader, 
   OtherFileConfig 
 } from "@/types/editor/editor.type";
@@ -31,7 +33,7 @@ interface EditorControllerOptions<S extends PBSSchema> {
 
   blankEntry: () => PBSEditorEntry<S>;
 
-  configKeys?: string[];
+  configKeys?: readonly EditorConfigKey[];
   
   otherFiles?: OtherFileConfig[];
 }
@@ -46,7 +48,7 @@ export function useEditorController<S extends PBSSchema>({
   otherFiles = []
 }: EditorControllerOptions<S>){
 
-  const isSyncingAfterSaveRef = useRef(false);
+  const isSyncingAfterSave = useRef(false);
 
   // Persistence
   const persistence = usePbsPersistence<S>({
@@ -79,48 +81,34 @@ export function useEditorController<S extends PBSSchema>({
 
   // Editor Actions
   const editorActions = {
-    onFileChange: (file: string) => {
-      if (tabs.activeIndex < 0) return;
-
+    onFileChange: (file: string) =>
       state.changeEntry(tabs.activeIndex, {
         type: "file",
         file
-      });
-    },
+      }),
 
-    onSelectChange: (id: string) => {
-      if (tabs.activeIndex < 0) return;
-
+    onSelectChange: (id: string) =>
       state.changeEntry(tabs.activeIndex, {
         type: "select",
         id
-      });
-    },
+      }),
 
     onFieldChange: <K extends keyof PBSEditorEntry<S>>(
-      path: K,
+      path: EditorFieldKey<S>,
       value: PBSEditorEntry<S>[K]
-    ) => {
-      if (tabs.activeIndex < 0) return;
-
+    ) => 
       state.changeEntry(tabs.activeIndex, {
         type: "field",
         path,
         value 
-      });
-    },
+      }),
 
-    onOverwrite: () => {
-      if (tabs.activeIndex < 0) return;
-
+    onOverwrite: () =>
       state.changeEntry(tabs.activeIndex, {
         type: "overwrite"
-      });
-    },
+      }),
 
     onNew: () => {
-      if (tabs.activeIndex < 0) return;
-
       state.changeEntry(tabs.activeIndex, {
         type: "new"
       });
@@ -129,8 +117,6 @@ export function useEditorController<S extends PBSSchema>({
     },
 
     onReset: () => {
-      if (tabs.activeIndex < 0) return;
-
       state.changeEntry(tabs.activeIndex, {
         type: "reset"
       });
@@ -154,7 +140,7 @@ export function useEditorController<S extends PBSSchema>({
     activeEntries: tabs.activeEntries,
     allEntries: persistence.allEntries,
     isEntryDirty: state.isEntryDirty,
-    isSyncingAfterSaveRef
+    isSyncingAfterSave
   });
 
   // Commands
@@ -167,13 +153,12 @@ export function useEditorController<S extends PBSSchema>({
     setActiveUid: tabs.setActiveUid,
     setActiveEntries: tabs.setActiveEntries,
     createNewEntry: tabs.createNewEntry,
-    blankEntry,
     isEntryDirty: state.isEntryDirty,
     saveEntry: persistence.saveEntry,
     deleteEntry: persistence.deleteEntry,
     getDirtyEntries: state.getDirtyEntries,
     getDuplicateInfo: validation.getDuplicateInfo,
-    isSyncingAfterSaveRef
+    isSyncingAfterSave
   });
 
   return {
@@ -188,16 +173,11 @@ export function useEditorController<S extends PBSSchema>({
     otherEntries: persistence.otherEntries,
     configValues: persistence.configValues,
 
-    // Persistence
-    isLoading: persistence.isLoading,
-    storageMode: persistence.storageMode,
-    downloadFile: persistence.downloadFile,
-
     // Validation
     entryState: validation.entryState,
     isEntryDirty: state.isEntryDirty,
 
-    // Navigation
+    // Navigaion
     navigation: {
       handleNav: navigation.handleNav,
       state: navigation.navState

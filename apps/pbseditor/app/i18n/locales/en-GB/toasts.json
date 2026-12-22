@@ -1,3 +1,26 @@
 {
-  
+    "save": {
+    "success": "{{header}} \"{{dataId}}\" saved successfully!",
+    "failed": "Failed to save {{header}} \"{{dataId}}\"."
+  },
+  "delete": {
+    "success": "{{header}} \"{{dataId}}\" deleted successfully!",
+    "failed": "Failed to delete {{header}} \"{{dataId}}\"."
+  },
+  "import": {
+    "unavailable": "Sorry, importing for {{header}} is currently unavailable, please try again later.",
+    "cancelled": "{{header}} importing cancelled or no file was selected!",
+    "failed": "No {{header}} were imported.",
+    "success": "{{amount}} {{header}} imported successfully."
+  },
+  "saveall": {
+    "success": "{{amount}} {{header}} saved successfully!",
+    "faled": "Save All stopped - a save failed."
+  },
+  "reset": {
+    "new": "New {{header}} resetted successfully",
+    "exists": "{{header}} \"{{dataId}}\" resetted successfully!"
+  },
+  "emptyfile": "{{file}} is empty!",
+  "duplicate": "{{header}} \"{{dataId}}\" already exists!"
 }
