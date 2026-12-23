@@ -14,13 +14,11 @@ import type {
 } from "@/types/editor/editor.type";
 
 interface UseEditorTabsOptions<S extends PBSSchema> {
-  files: string[];
   allEntries: EditorFileData<S>[];
   otherEntries: EditorOtherEntries;
 }
 
 export function useEditorTabs<S extends PBSSchema>({
-  files,
   allEntries,
   otherEntries
 }: UseEditorTabsOptions<S>) {

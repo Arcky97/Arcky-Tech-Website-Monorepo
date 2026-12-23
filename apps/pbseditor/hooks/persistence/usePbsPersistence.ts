@@ -27,8 +27,10 @@ import type {
   DeleteEntryResult,
   EditorConfigKey,
   SaveEntryInput,
-  SaveEntriesResult
+  SaveEntriesResult,
+  SavedEntry
 } from "@/types/editor/editor.type";
+import { PBSSaveError } from "@/lib/errors/PBSSaveError";
 
 interface UsePbsPersistenceOptions<S extends PBSSchema> {
   pbsType: string;
@@ -250,7 +252,265 @@ export function usePbsPersistence<S extends PBSSchema>({
     };
   }, [loadOtherEntries, loadConfigValues, reloadEntries]);
 
-  // Save one entry
+  const saveEntries = useCallback(
+    async (
+      changes: SaveEntryInput<S>[]
+    ): Promise<SaveEntriesResult<S>> => {
+      if (!changes.length) {
+        return {
+          success: true,
+          data: allEntries,
+          savedEntries: [],
+          modifiedFiles: []
+        };
+      }
+
+      // Group changes by file
+      const grouped = new Map<string, SaveEntryInput<S>[]>();
+
+      for (const change of changes) {
+        const group = grouped.get(change.file) ?? [];
+
+        group.push(change);
+        grouped.set(change.file, group);
+      }
+
+      // Prepare all modified files before writing anything
+      const preparedFiles = new Map<string, string>();
+
+      // Keep track of the expected saved entries
+      const expectedEntries = new Map<string, {
+        file: string;
+        id: string;
+      }>();
+
+      // Read all PBS files to validate IDs globally
+      const currentFiles = await storage.listFiles(pbsType);
+
+      const currentData = await Promise.all(
+        currentFiles.map(async file => ({
+          name: file,
+          data: await loadFile(file)
+        }))
+      );
+
+      // Build a set of existing IDs and their original locations
+      const existingIds = new Map<string, {
+        file: string;
+        line: number;
+      }>();
+
+      for (const file of currentData) {
+        for (const entry of file.data.entries) {
+          existingIds.set(entry.id, {
+            file: file.name,
+            line: entry.lines.id
+          });
+        }
+      }
+
+      // Validate all changes
+      const batchIds = new Set<string>();
+
+      for (const change of changes) {
+        const newId = change.entry.id.trim();
+
+        if (!newId) {
+          throw new ToastError(
+            "Cannot save a PBS entry without an ID."
+          );
+        }
+
+        if (batchIds.has(newId)) {
+          throw new ToastError(
+            `Duplicate PBS entry ID"${newId}" in save batch.`
+          );
+        }
+
+        batchIds.add(newId);
+
+        const existing = existingIds.get(newId);
+
+        if (existing) {
+          const isSameEntry =
+            change.overwrite &&
+            existing.file === change.file &&
+            existing.line === change.entry.lines.id;
+
+          if (!isSameEntry) {
+            throw new ToastError(
+              `PBS entry ID "${newId}" already exists in "${existing.file}".`
+            );
+          }
+        }
+
+        expectedEntries.set(change.uid, {
+          file: change.file,
+          id: newId
+        });
+      }
+
+      // Prepare updated file contents
+      for (const [file, fileChanges] of grouped) {
+        const parsed = currentData.find(
+          item => item.name === file
+        )?.data;
+
+        if (!parsed) {
+          throw new ToastError(
+            `PBS file "${file}" could not be loaded.`
+          );
+        }
+
+        const updatedLines = [...parsed.lines];
+
+        const replacements: Array<{
+          startLine: number;
+          endLine: number;
+          block: string[]
+        }> = [];
+
+        const additions: string[][] = [];
+
+        for (const change of fileChanges) {
+          const block = stringifier(change.entry);
+
+          if (change.overwrite) {
+            const index = parsed.entries.findIndex(
+              entry => entry.id === change.id
+            );
+
+            if (index === -1) {
+              throw new ToastError(
+                `${header.singular} "${change.id}" was not found in "${file}".`
+              );
+            }
+
+            const { startLine, endLine } =
+              getStartAndEndIndex(
+                parsed.entries,
+                index,
+                parsed.lines
+              );
+
+            replacements.push({
+              startLine,
+              endLine,
+              block
+            });
+          } else {
+            additions.push(block);
+          }
+        }
+
+        // Replace from bottom to top
+        replacements.sort(
+          (a, b) => b.startLine - a.startLine
+        );
+
+        for (const replacement of replacements) {
+          updatedLines.splice(
+            replacement.startLine,
+            replacement.endLine - replacement.startLine,
+            ...replacement.block
+          );
+        }
+
+        // Append new entries
+        for (const block of additions) {
+          updatedLines.push(...block);
+        }
+
+        preparedFiles.set(
+          file,
+          updatedLines.join("\n")
+        );
+      }
+
+      // Validate final IDs after all changes
+      const finalIds = new Set<string>();
+
+      for (const file of currentData) {
+        const content = preparedFiles.get(file.name);
+
+        const entries = content
+          ? parser(content).entries 
+          : file.data.entries;
+
+        for (const entry of entries) {
+          if (finalIds.has(entry.id)) {
+            throw new ToastError(
+              `Duplicate PBS entry "${entry.id}" detected after saving.`
+            );
+          }
+
+          finalIds.add(entry.id);
+        }
+      }
+
+      // Commit prepared files
+      const modifiedFiles: string[] = [];
+
+      for (const [file, content] of preparedFiles) {
+        try {
+          await storage.writeFile(file, content);
+          modifiedFiles.push(file);
+        } catch (error) {
+          throw new PBSSaveError(
+            `Failed to save "${file}". ${
+              modifiedFiles.length
+                ? `Already saved: ${modifiedFiles.join(", ")}.`
+                : "No files were saved."
+            }`,
+            modifiedFiles,
+            file
+          );
+        }
+      }
+
+      // Reload and synchronize
+      const updated = await reloadEntries();
+
+      const savedEntries: SavedEntry<S>[] = [];
+
+      for (const [uid, expected] of expectedEntries) {
+        const saved = updated 
+          .find(file => file.name === expected.file)
+          ?.data.entries.find(
+            entry => entry.id === expected.id
+          );
+        
+        if (!saved) {
+          throw new ToastError(
+            `Saved entry "${expected.id}" could not be reloaded.`
+          );
+        }
+
+        savedEntries.push({
+          uid,
+          file: expected.file,
+          entry: saved
+        });
+      }
+
+      return {
+        success: true,
+        data: updated,
+        savedEntries,
+        modifiedFiles
+      };
+    },
+    [
+      allEntries,
+      storage,
+      pbsType,
+      loadFile,
+      stringifier,
+      reloadEntries,
+      header
+    ]
+  );
+
   const saveEntry = useCallback(
     async (
       id: string,
@@ -258,47 +518,17 @@ export function usePbsPersistence<S extends PBSSchema>({
       file: string,
       overwrite: boolean
     ): Promise<SaveEntryResult<S>> => {
-      const { entries, lines } = await loadFile(file);
-
-      const updatedLines = [...lines];
-      const newBlock = stringifier(entry);
-
-      const index = entries.findIndex(
-        existing => existing.id === id
-      );
-
-      if (overwrite) {
-        if (index === -1) {
-          throw new ToastError(
-            `${header.singular} "${id}" was not found in "${file}".`
-          );
+      const result = await saveEntries([
+        {
+          uid: crypto.randomUUID(),
+          id,
+          entry,
+          file,
+          overwrite
         }
+      ]);
 
-        const { startLine, endLine } = getStartAndEndIndex(
-          entries,
-          index,
-          updatedLines
-        );
-
-        updatedLines.splice(
-          startLine,
-          endLine - startLine,
-          ...newBlock
-        );
-      } else {
-        updatedLines.push(...newBlock);
-      }
-
-      await storage.writeFile(
-        file,
-        updatedLines.join("\n")
-      );
-
-      const updated = await reloadEntries();
-
-      const savedEntry = updated
-        .find(item => item.name === file)
-        ?.data.entries.find(item => item.id === entry.id);
+      const savedEntry = result.savedEntries[0]?.entry;
 
       if (!savedEntry) {
         throw new ToastError(
@@ -308,15 +538,12 @@ export function usePbsPersistence<S extends PBSSchema>({
 
       return {
         success: true,
-        data: updated,
+        data: result.data,
         savedEntry
       };
     },
     [
-      loadFile,
-      stringifier,
-      storage,
-      reloadEntries,
+      saveEntries,
       header
     ]
   );
@@ -367,12 +594,6 @@ export function usePbsPersistence<S extends PBSSchema>({
     [loadFile, storage, reloadEntries, header]
   );
 
-  const saveEntries = async (
-    changes: SaveEntryInput<S>[]
-  ): Promise<SaveEntriesResult<S>> => {
-    // Batch save implementation
-  }
-
   return {
     files,
     allEntries,
@@ -385,6 +606,7 @@ export function usePbsPersistence<S extends PBSSchema>({
     loadFile,
     reloadEntries,
     saveEntry,
+    saveEntries,
     deleteEntry,
     downloadFile: storage.downloadFile
   };

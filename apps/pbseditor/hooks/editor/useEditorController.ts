@@ -21,6 +21,7 @@ import type {
   EditorHeader, 
   OtherFileConfig 
 } from "@/types/editor/editor.type";
+import { PBSImportConfig } from "@/types/pbs/pbs-import.type";
 
 interface EditorControllerOptions<S extends PBSSchema> {
   pbsType: string;
@@ -33,6 +34,8 @@ interface EditorControllerOptions<S extends PBSSchema> {
 
   blankEntry: () => PBSEditorEntry<S>;
 
+  importConfig?: PBSImportConfig<S>;
+
   configKeys?: readonly EditorConfigKey[];
   
   otherFiles?: OtherFileConfig[];
@@ -44,6 +47,7 @@ export function useEditorController<S extends PBSSchema>({
   parser,
   stringifier,
   blankEntry,
+  importConfig,
   configKeys = [],
   otherFiles = []
 }: EditorControllerOptions<S>){
@@ -62,7 +66,6 @@ export function useEditorController<S extends PBSSchema>({
 
   // Tabs
   const tabs = useEditorTabs<S>({
-    files: persistence.files,
     allEntries: persistence.allEntries,
     otherEntries: persistence.otherEntries
   });
@@ -150,15 +153,18 @@ export function useEditorController<S extends PBSSchema>({
     activeEntries: tabs.activeEntries,
     allEntries: persistence.allEntries,
     files: persistence.files,
+    otherEntries: persistence.otherEntries,
     setActiveUid: tabs.setActiveUid,
     setActiveEntries: tabs.setActiveEntries,
     createNewEntry: tabs.createNewEntry,
-    isEntryDirty: state.isEntryDirty,
     saveEntry: persistence.saveEntry,
+    saveEntries: persistence.saveEntries,
     deleteEntry: persistence.deleteEntry,
     getDirtyEntries: state.getDirtyEntries,
     getDuplicateInfo: validation.getDuplicateInfo,
-    isSyncingAfterSave
+    blankEntry,
+    isSyncingAfterSave,
+    importConfig
   });
 
   return {
@@ -191,9 +197,14 @@ export function useEditorController<S extends PBSSchema>({
     // Actions
     editorActions,
 
+    saveEntries: persistence.saveEntries,
+
     // Commands
     isSavingAll: commands.isSavingAll,
-    handleImport: commands.handleImport,
+    pendingImport: commands.pendingImport,
+    prepareImport: commands.prepareImport,
+    confirmImport: commands.confirmImport,
+    cancelImport: commands.cancelImport,
     handleSave: commands.handleSave,
     handleSaveAll: commands.handleSaveAll,
     handleDelete: commands.handleDelete

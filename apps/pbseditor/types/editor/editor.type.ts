@@ -121,6 +121,7 @@ export interface DuplicateEntryResult {
 }
 
 export interface SaveEntryInput<S extends PBSSchema> {
+  uid: string;
   id: string;
   entry: PBSEditorEntry<S>;
   file: string;
@@ -128,6 +129,7 @@ export interface SaveEntryInput<S extends PBSSchema> {
 }
 
 export interface SavedEntry<S extends PBSSchema> {
+  uid: string;
   file: string;
   entry: PBSEntry<S>;
 }
@@ -136,4 +138,5 @@ export interface SaveEntriesResult<S extends PBSSchema> {
   success: true;
   data: EditorFileData<S>[];
   savedEntries: SavedEntry<S>[];
+  modifiedFiles: string[];
 }
