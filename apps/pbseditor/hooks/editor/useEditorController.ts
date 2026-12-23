@@ -21,6 +21,10 @@ import type {
   EditorHeader, 
   OtherFileConfig 
 } from "@/types/editor/editor.type";
+
+const EMPTY_CONFIG_KEYS: readonly EditorConfigKey[] = [];
+const EMPTY_OTHER_FILES: OtherFileConfig[] = [];
+
 import { PBSImportConfig } from "@/types/pbs/pbs-import.type";
 
 interface EditorControllerOptions<S extends PBSSchema> {
@@ -48,8 +52,8 @@ export function useEditorController<S extends PBSSchema>({
   stringifier,
   blankEntry,
   importConfig,
-  configKeys = [],
-  otherFiles = []
+  configKeys = EMPTY_CONFIG_KEYS,
+  otherFiles = EMPTY_OTHER_FILES
 }: EditorControllerOptions<S>){
 
   const isSyncingAfterSave = useRef(false);

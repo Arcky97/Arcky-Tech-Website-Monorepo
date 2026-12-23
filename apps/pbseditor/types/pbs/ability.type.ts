@@ -1,4 +1,4 @@
 import { abilitySchema } from "@/schemas/ability.schema";
-import type { PBSEntry } from "@/types/pbs/pbs.type";
+import type { PBSEntry, PBSStringifyEntry } from "@/types/pbs/pbs.type";
 
-export type Ability = PBSEntry<typeof abilitySchema>;
+export type Ability = PBSStringifyEntry<typeof abilitySchema>;

@@ -1,4 +1,6 @@
 "use client";
+import EntryTabs from "@/components/tabMenu/EntryTabs";
+import { useEditorController } from "@/hooks/editor/useEditorController";
 import { blankAbility } from "@/lib/blankEntries/abilityEntry.blank";
 import parseAbilitiesFile from "@/lib/parsers/abilitiesFile.parser";
 import stringifyAbilitiesObject from "@/lib/stringifiers/abilitiesObject.stringifier";
@@ -7,14 +9,39 @@ import { useT } from "next-i18next/client";
 import { ColorButton, LabelAndTooltip } from "ui";
 import InputSingleSelect from "ui/src/components/InputSingleSelect";
 
+const ABILITY_CONFIG_KEYS = ["abilityFlags"] as const;
+
 export default function Abilites() {
   const { openConfigModal } = usePBSConfig();
   const { t: tAbilities } = useT('abilities');
   const { t: tCommon } = useT('common');
   const { t: tButtons } = useT('buttons');
 
+  const controller = useEditorController({
+    pbsType: "abilities",
+    header: { singular: "Ability", plural: "Abilities" },
+    parser: parseAbilitiesFile,
+    stringifier: stringifyAbilitiesObject,
+    configKeys: ABILITY_CONFIG_KEYS,
+    blankEntry: blankAbility
+  })
+  
   return (
     <div className="px-3">
+      <EntryTabs
+        header={{ 
+          singular: "ability", 
+          plural: "abilities"
+        }}
+        activeEntries={controller.activeEntries}
+        activeUid={controller.activeUid}
+        allEntries={controller.allEntries}
+        blankEntry={blankAbility}
+        setActiveEntries={controller.setActiveEntries}
+        setActiveUid={controller.setActiveUid}
+        createNewEntry={controller.createNewEntry}
+        isEntryDirty={controller.isEntryDirty}
+      />
       <div className="flex justify-between items-center mb-2">
         <div className="flex-1">
           <h1 className="head1">{tCommon('header', { name: tAbilities('header.plural')})}</h1>
