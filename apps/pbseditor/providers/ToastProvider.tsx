@@ -1,6 +1,15 @@
 import { toastReducer } from "@/components/toasts/ToastReducer";
 import { ToastMessage, ToastPayload, ToastType } from "@/types/toasts.type";
-import { createContext, ReactNode, useContext, useEffect, useReducer, useRef } from "react";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef
+} from "react";
 import { v4 as uuid } from "uuid";
 
 interface ToastContextValue {
@@ -24,19 +33,33 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
+const isPersistentType = (type: ToastType) => type === "warning";
+
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [messages, dispatch] = useReducer(toastReducer, []);
   const messageRef = useRef<ToastMessage[]>([]);
-
-  const isPersistentType = (type: ToastType) => type === "warning";
 
   useEffect(() => {
     messageRef.current = messages;
   }, [messages]);
 
-  const showMessage = (payload: ToastPayload) => {
-    const existing = payload.title ? messageRef.current.find(t => t.type === "update") : null;
-    // eslint-disable-next-line react-hooks/purity
+  const removeMessage = useCallback((id: string) => {
+    dispatch({ type: "REMOVE_TOAST", payload: { id } });
+  }, []);
+
+  const updateMessage = useCallback(
+    (id: string, changes: Partial<ToastMessage>) => {
+      dispatch({
+        type: "UPDATE_TOAST",
+        payload: { id, changes }
+      });
+    }, []
+  );
+
+  const showMessage = useCallback((payload: ToastPayload) => {
+    const existing = payload.title
+      ? messageRef.current.find(t => t.type === "update")
+      : null;
     const timestamp = Date.now();
 
     if (existing) {
@@ -73,51 +96,51 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       type: "ADD_TOAST",
       payload: toast
     });
-  };
+  }, [updateMessage]);
 
-  const removeMessage = (id: string) => {
-    dispatch({ type: "REMOVE_TOAST", payload: { id } });
-  };
-
-  const updateMessage = (id: string, changes: Partial<ToastMessage>) => {
-    dispatch({
-      type: "UPDATE_TOAST",
-      payload: { id, changes }
-    });
-  };
-
-  const clearMessageForEntry = (entryUid: string) => {
+  const clearMessageForEntry = useCallback((entryUid: string) => {
     dispatch({
       type: "CLEAR_ENTRY",
       payload: { entryUid }
     });
-  };
+  }, []);
 
-  const clearMessageExcept = (entryUid: string) => {
+  const clearMessageExcept = useCallback((entryUid: string) => {
     dispatch({
       type: "CLEAR_EXCEPT",
       payload: { entryUid }
     });
-  };
+  }, []);
 
-  const clearPageMessages = () => {
+  const clearPageMessages = useCallback(() => {
     dispatch({
       type: "CLEAR_ALL"
     });
-  };
+  }, []);
+
+  const value = useMemo<ToastContextValue>(
+    () => ({
+      messages,
+      showMessage,
+      removeMessage,
+      updateMessage,
+      clearMessageForEntry,
+      clearMessageExcept,
+      clearPageMessages
+    }),
+    [
+      messages,
+      showMessage,
+      removeMessage,
+      updateMessage,
+      clearMessageForEntry,
+      clearMessageExcept,
+      clearPageMessages
+    ]
+  );
 
   return (
-    <ToastContext.Provider 
-      value={{
-        messages,
-        showMessage,
-        removeMessage,
-        updateMessage,
-        clearMessageForEntry,
-        clearMessageExcept,
-        clearPageMessages
-      }}
-    >
+    <ToastContext.Provider value={value}>
       {children}
     </ToastContext.Provider>
   );

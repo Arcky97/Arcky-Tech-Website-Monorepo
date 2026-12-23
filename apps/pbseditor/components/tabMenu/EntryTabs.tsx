@@ -38,10 +38,59 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
 
   const { t: tHeader } = useT(headerKey);
 
-  const maxTabs = 11;
+  const MAX_TAB_WIDTH = 130;
+  const MAX_VISIBLE_TABS = 11;
+  const MIN_TAB_WIDTH = 88;
+  const CONTROLS_WIDTH = 84;
+
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [maxTabs, setMaxTabs] = useState(1);
+  const [tabWidth, setTabWidth] = useState(MAX_TAB_WIDTH);
+
   const overflowCount = Math.max(0, activeEntries.length  - maxTabs);
   const visibleTabs = activeEntries.slice(0, maxTabs);
   const overflowTabs = activeEntries.slice(maxTabs);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+
+    const updateSize = () => {
+      const availableWidth = Math.max(
+        0,
+        element.clientWidth - CONTROLS_WIDTH
+      );
+
+      const fittingTabs = Math.max(
+        1,
+        Math.floor(availableWidth / MAX_TAB_WIDTH)
+      );
+
+      const nextMaxTabs = Math.min(
+        MAX_VISIBLE_TABS,
+        fittingTabs
+      );
+
+      const nextTabWidth = Math.min(
+        MAX_TAB_WIDTH,
+        Math.max(
+          MIN_TAB_WIDTH,
+          Math.floor(availableWidth / nextMaxTabs)
+        )
+      );
+
+      setMaxTabs(nextMaxTabs);
+      setTabWidth(nextTabWidth);
+    };
+
+    updateSize();
+
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(element);
+
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const closeDropdown = (e: MouseEvent): void => {
@@ -84,7 +133,7 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
     });
 
     setActiveUid(uid);
-  }, [setActiveEntries, setActiveUid]);
+  }, [setActiveEntries, setActiveUid, maxTabs]);
 
   const addPage = useCallback((): void => {
 
@@ -134,7 +183,8 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
     blankEntry,
     createNewEntry,
     setActiveEntries,
-    setActiveUid
+    setActiveUid,
+    maxTabs
   ]);
 
   const closePage = useCallback((uid: string): void => {
@@ -274,7 +324,8 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
     addPage,
     closePage,
     moveTabToVisible,
-    setActiveUid
+    setActiveUid,
+    maxTabs
   ]);
 
   useEffect(() => {
@@ -286,7 +337,7 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
   }, [handleKeyDownTabs]);
 
   return (
-    <div className="flex items-center gap-2 sticky top-0 z-20 w-full bg-gray-900 rounded-t-lg">
+    <div ref={containerRef} className="flex min-w-0 items-center gap-2 sticky top-0 z-20 w-full bg-gray-900 rounded-t-lg">
       {/* Tabs Container */}
       <motion.div
         layout 
@@ -303,13 +354,13 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
                 key={entry.uid}
                 layout 
                 initial={{ width: 0, opacity: 0 }}
-                animate={{ width: "120px", opacity: 1 }}
+                animate={{ width: tabWidth, opacity: 1 }}
                 exit={{ width: 0, opacity: 0 }}
                 transition={{
                   width: { duration: 0.3, ease: "easeInOut" },
                   opacity: { duration: 0.3, ease: "easeInOut" }
                 }}
-                className={`group flex shrink min-w-0 overflow-hidden transition-colors duration-300 ease-in-out rounded-lg rounded-b-none -mb-2 pb-2 hover:text-gray-100 border-t ${
+                className={`group flex-none min-w-0 overflow-hidden transition-colors duration-300 ease-in-out rounded-lg rounded-b-none -mb-2 pb-2 hover:text-gray-100 border-t ${
                   isActive
                     ? "bg-gray-950 hover:bg-gray-700 text-white border-gray-400"
                     : "bg-gray-800 hover:bg-gray-700 text-gray-200 border-gray-800"

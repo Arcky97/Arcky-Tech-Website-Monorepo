@@ -13,29 +13,40 @@ export function toastReducer(state: ToastMessage[], action: ToastAction): ToastM
     case "ADD_TOAST":
       return [...state, action.payload];
     
-    case "REMOVE_TOAST":
-      return state.filter(t => t.id !== action.payload.id);
+    case "REMOVE_TOAST": {
+      const next = state.filter(t => t.id !== action.payload.id);
+      return next.length === state.length ? state : next;
+    }
 
-    case "UPDATE_TOAST":
+    case "UPDATE_TOAST": {
+      if (!state.some(t => t.id === action.payload.id)) {
+        return state;
+      }
+
       return state.map(t =>
         t.id === action.payload.id 
           ? { ...t, ...action.payload.changes }
           : t
       );
+    }
 
-    case "CLEAR_ENTRY":
-      return state.filter(
+    case "CLEAR_ENTRY": {
+      const next = state.filter(
         t => !(t.scope === "entry" && t.entryUid === action.payload.entryUid)
       );
+      return next.length === state.length ? state : next;
+    }
 
-    case "CLEAR_EXCEPT":
-      return state.filter(t => {
+    case "CLEAR_EXCEPT": {
+      const next = state.filter(t => {
         if (t.scope === "global") return true;
         return t.entryUid === action.payload.entryUid;
       });
+      return next.length === state.length ? state : next;
+    }
 
     case "CLEAR_ALL":
-      return [];
+      return state.length === 0 ? state : [];
 
     default:
       return state;

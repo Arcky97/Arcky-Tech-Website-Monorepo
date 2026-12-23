@@ -9,7 +9,7 @@ export function AutoTOCWrapper({ children }: { children: React.ReactNode }) {
   useAutoTOC(ref);
 
   return (
-    <div ref={ref} className="flex-1">
+    <div ref={ref} className="flex-1 min-w-0">
       {children}
     </div>
   );
