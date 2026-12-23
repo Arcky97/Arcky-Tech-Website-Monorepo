@@ -1,6 +1,6 @@
-import { PBSEditorEntry } from "@/types/pbs/pbs.type";
+import { PBSEditorEntry, PBSEntry, PBSSchema } from "@/types/pbs/pbs.type";
 
-export default function getStartAndEndIndex (entries, idx, lines) {
+export default function getStartAndEndIndex<S extends PBSSchema>(entries: PBSEntry<S>[], idx: number, lines: string[]) {
   let startLine = entries[idx].lines.id;
   for (let i = startLine - 1; i >= 0; i--) {
     if (lines[i].trim().startsWith("#-------------------------------")) {
