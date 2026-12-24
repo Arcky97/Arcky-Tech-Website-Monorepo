@@ -2,6 +2,7 @@ import { EditableConfigListProps } from "@/types/props/editable-config-list.type
 import { useT } from "next-i18next/client";
 import { useState } from "react";
 import { ColorButton } from "ui";
+import InputText from "ui/src/components/InputText";
 
 export default function EditableConfigList(props: EditableConfigListProps) {
   const [newInput, setNewInput] = useState<string | [string, string]>(
@@ -101,31 +102,31 @@ export default function EditableConfigList(props: EditableConfigListProps) {
             {(() => {
               if (!props.doubleInput) {
                 return (
-                  <input
-                    type="text"
-                    placeholder={props.placeholder}
+                  <InputText
                     value={typeof newInput === "string" ? newInput : ""}
-                    onChange={(e) => setNewInput(e.target.value)}
-                    className="content-box-wauto lg:flex-1 lg:min-w-0 min-w-full lg:mb-0 mb-2"
+                    placeholder={props.placeholder}
+                    width={0}
+                    handleChange={(value) => setNewInput(value)}
+                    extraClass="content-box-wauto lg:flex-1 lg:min-w-0 min-w-full lg:mb-0 mb-2"
                   />
                 )
               }
               const input = typeof newInput === "string" ? ["", ""] : newInput;
               return (
                 <div className="flex flex-col sm:flex-row gap-3 mb-2">
-                  <input
-                    type="text"
-                    placeholder={props.placeholder[0]}
+                  <InputText
                     value={input[0]}
-                    onChange={(e) => setNewInput([e.target.value, input[1]])}
-                    className="content-box-wauto sm:flex-1 sm:basis-0 min-w-0"
+                    placeholder={props.placeholder[0]}
+                    width={0}
+                    handleChange={(value) => setNewInput([value, input[1]])}
+                    extraClass="content-box-wauto sm:flex-1 sm:basis-0 min-w-0"
                   />
-                  <input
-                    type="text"
-                    placeholder={props.placeholder[1]}
+                  <InputText
                     value={input[1]}
-                    onChange={(e) => setNewInput([input[0], e.target.value])}
-                    className="content-box-wauto sm:flex-1 sm:basis-0 min-w-0"
+                    placeholder={props.placeholder[1]}
+                    width={0}
+                    handleChange={(value) => setNewInput([input[0], value])}
+                    extraClass="content-box-wauto sm:flex-1 sm:basis-0 min-w-0"
                   />
                 </div>
               )

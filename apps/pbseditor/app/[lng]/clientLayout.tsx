@@ -9,6 +9,7 @@ import { AutoTOCWrapper } from "@/components/AutoTOCWrapper";
 import { PBSConfigProvider } from "@/providers/PBSConfigProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import ToastManager from "@/components/toasts/ToastManager";
+import PageFooter from "@/components/pageFooter";
 
 export default function ClientLayout({ children}: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
@@ -65,11 +66,8 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
                     onClose={() => setSidebarOpen(false)}
                   />
                   <CookieBanner/>
-                  <main
-                    ref={mainRef}
-                    className="flex-1 bg-gray-900 h-full"
-                  >
-                    <div className="flex min-h-[calc(100dvh-168px)] px-2">
+                  <main ref={mainRef} className="min-w-0 flex-1">
+                    <div className="flex min-h-[calc(100dvh-168px)]">
                       <AutoTOCWrapper>
                         {children}
                       </AutoTOCWrapper>

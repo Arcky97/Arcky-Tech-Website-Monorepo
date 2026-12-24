@@ -31,6 +31,7 @@ import type {
   SavedEntry
 } from "@/types/editor/editor.type";
 import { PBSSaveError } from "@/lib/errors/PBSSaveError";
+import { importWorkspaceFiles } from "@/services/pbsWorkspaceService";
 
 interface UsePbsPersistenceOptions<S extends PBSSchema> {
   pbsType: string;
@@ -158,6 +159,15 @@ export function usePbsPersistence<S extends PBSSchema>({
 
     return result;
   }, [otherFiles, storage]);
+
+  const uploadFiles = useCallback(
+    async (uploadedFiles: FileList): Promise<EditorFileData<S>[]> => {
+      await importWorkspaceFiles(uploadedFiles);
+      return await reloadEntries();
+    }, [
+      reloadEntries
+    ]
+  );
 
   // Load configuration values
   const loadConfigValues = useCallback(
@@ -603,6 +613,7 @@ export function usePbsPersistence<S extends PBSSchema>({
     isLoading,
     storageMode: storage.mode,
 
+    uploadFiles,
     loadFile,
     reloadEntries,
     saveEntry,

@@ -179,7 +179,9 @@ export function useEditorController<S extends PBSSchema>({
     activeEntries: tabs.activeEntries,
 
     // Tabs
+    files: persistence.files,
     allEntries: persistence.allEntries,
+
     otherEntries: persistence.otherEntries,
     configValues: persistence.configValues,
 
@@ -203,6 +205,11 @@ export function useEditorController<S extends PBSSchema>({
 
     saveEntries: persistence.saveEntries,
 
+    isLoading: persistence.isLoading,
+    storageMode: persistence.storageMode,
+    uploadFiles: persistence.uploadFiles,
+    reloadEntries: persistence.reloadEntries,
+    
     // Commands
     isSavingAll: commands.isSavingAll,
     pendingImport: commands.pendingImport,

@@ -65,18 +65,20 @@ export default function ProjectSettings () {
               label={[tSettings('general.projectfolder.label')]}
               infoData={[tSettings('general.projectfolder.info')]}
             />
-            <div className="flex space-x-4 mb-4">
+            <div className="lg:flex space-x-4 space-y-4 mb-4">
               <InputText
                 readOnly
                 value={config.project.pbsFolder}
                 placeholder={tSettings('general.projectfolder.placeholder')}
                 width={38}
                 table
+                extraClass="content-box-wauto lg:flex-1 lg:min-w-0 min-w-full lg:mb-0 mb-2 lg:max-w-[50%]"
               />
               <ColorButton
                 text={tButtons('changeproject')}
                 color="blue-800"
                 action={handleSelectProjectFolder}
+                extraClass="shrink-0 lg:min-w-22 w-full lg:w-auto"
               />
             </div>
           </motion.div>
