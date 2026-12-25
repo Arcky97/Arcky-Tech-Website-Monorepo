@@ -13,4 +13,6 @@ export interface PBSStorage {
   ): Promise<void>;
 
   downloadFile(file: string): Promise<void>;
+
+  clearWorkspace(): Promise<void>;
 }

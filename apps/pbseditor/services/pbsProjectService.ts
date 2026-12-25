@@ -80,6 +80,20 @@ export async function getProjectFolder(): Promise<FileSystemDirectoryHandle | nu
   });
 }
 
+export async function clearProjectFolder(): Promise<void> {
+  const db = await openPBSDatabase();
+
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(PROJECT_STORE, "readwrite");
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => 
+      reject(transaction.error ?? new ToastError("Failed to clear project folder."));
+    transaction.onabort = () => 
+      reject(transaction.error ?? new ToastError("Clearing project folder was aborted."));
+  });
+}
+
 export async function requestFolderPermission(
   handle: FileSystemDirectoryHandle
 ): Promise<boolean> {

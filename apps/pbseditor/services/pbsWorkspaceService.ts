@@ -93,3 +93,17 @@ export async function importWorkspaceFiles(
     });
   }
 }
+
+export async function clearWorkspaceFiles(): Promise<void> {
+  const db = await openPBSDatabase();
+
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction(WORKSPACE_STORE, "readwrite");
+
+    transaction.objectStore(WORKSPACE_STORE).clear();
+
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => 
+      reject(transaction.error ?? new ToastError("Failed to clear workspace files."));
+  });
+}

@@ -1,6 +1,8 @@
 {
   "wiki": "Wiki",
   "settings": "Settings",
+  "upload": "Upload",
+  "clearUpload": "Clear Uploads",
   "new": "Create New",
   "edit": "Edit",
   "remove": "Remove",

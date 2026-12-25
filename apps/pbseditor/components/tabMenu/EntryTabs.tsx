@@ -38,7 +38,7 @@ export default function EntryTabs<S extends PBSSchema>({ header, activeEntries, 
 
   const { t: tHeader } = useT(headerKey);
 
-  const MAX_TAB_WIDTH = 130;
+  const MAX_TAB_WIDTH = 150;
   const MAX_VISIBLE_TABS = 11;
   const MIN_TAB_WIDTH = 88;
   const CONTROLS_WIDTH = 84;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
 import { useT } from "next-i18next/client";
 
@@ -12,15 +12,18 @@ import type {
   EditorFileData,
   EditorOtherEntries
 } from "@/types/editor/editor.type";
+import { PBSStorageMode } from "@/types/pbs/pbs-storage.type";
 
 interface UseEditorTabsOptions<S extends PBSSchema> {
   allEntries: EditorFileData<S>[];
   otherEntries: EditorOtherEntries;
+  storageMode: PBSStorageMode;
 }
 
 export function useEditorTabs<S extends PBSSchema>({
   allEntries,
-  otherEntries
+  otherEntries,
+  storageMode
 }: UseEditorTabsOptions<S>) {
 
   const [activeEntries, setActiveEntries] = useState<EditorTab<S>[]>([]);
@@ -31,6 +34,16 @@ export function useEditorTabs<S extends PBSSchema>({
 
   const { showMessage } = useToasts();
   const { t: tTabs } = useT("tabs");
+
+  const resetTabs = useCallback(() => {
+    initialized.current = false;
+    setActiveEntries([]);
+    setActiveUid(null);
+  }, []);
+
+  useEffect(() => {
+    resetTabs();
+  }, [storageMode, resetTabs]);
 
   // Active Tab
   const activeIndex = activeEntries.findIndex(
@@ -113,6 +126,7 @@ export function useEditorTabs<S extends PBSSchema>({
     activeIndex,
     activeEntry,
 
-    createNewEntry
+    createNewEntry,
+    resetTabs
   };
 }

@@ -11,7 +11,8 @@ import {
 import {
   getWorkspaceFile,
   listWorkspaceFiles,
-  saveWorkSpaceFile
+  saveWorkSpaceFile,
+  clearWorkspaceFiles
 } from "@/services/pbsWorkspaceService"
 
 import { ToastError } from "@/lib/ToastError";
@@ -125,13 +126,24 @@ export function usePbsStorage(): PBSStorage {
     [mode]
   );
 
+  const clearWorkspace = useCallback(async (): Promise<void> => {
+    if (mode !== "upload") {
+      throw new ToastError(
+        "Clearing upload files is only available while file acces is disabled."
+      );
+    }
+
+    await clearWorkspaceFiles();
+  }, [mode]);
+
   return useMemo(
     () => ({
       mode,
       listFiles,
       readFile,
       writeFile,
-      downloadFile
+      downloadFile,
+      clearWorkspace
     }),
     [mode, listFiles, readFile, writeFile, downloadFile]
   );

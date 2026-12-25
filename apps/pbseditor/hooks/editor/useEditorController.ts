@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useCallback, useRef } from "react";
 
 import { useEditorState } from "./useEditorState";
 import { useEditorTabs } from "./useEditorTabs";
@@ -71,8 +71,14 @@ export function useEditorController<S extends PBSSchema>({
   // Tabs
   const tabs = useEditorTabs<S>({
     allEntries: persistence.allEntries,
-    otherEntries: persistence.otherEntries
+    otherEntries: persistence.otherEntries,
+    storageMode: persistence.storageMode
   });
+
+  const clearWorkspace = useCallback(async () => {
+    await persistence.clearWorkspace();
+    tabs.resetTabs();
+  }, [persistence.clearWorkspace, tabs.resetTabs]);
 
   // Editor State
   const state = useEditorState<S>({
@@ -208,6 +214,7 @@ export function useEditorController<S extends PBSSchema>({
     isLoading: persistence.isLoading,
     storageMode: persistence.storageMode,
     uploadFiles: persistence.uploadFiles,
+    clearWorkspace,
     reloadEntries: persistence.reloadEntries,
     
     // Commands

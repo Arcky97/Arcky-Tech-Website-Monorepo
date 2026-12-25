@@ -168,7 +168,6 @@ export function usePbsPersistence<S extends PBSSchema>({
       reloadEntries
     ]
   );
-
   // Load configuration values
   const loadConfigValues = useCallback(
     (relatedEntries: EditorOtherEntries) => {
@@ -229,6 +228,18 @@ export function usePbsPersistence<S extends PBSSchema>({
       setConfigValues(values);
     },
     [config, configKeys]
+  );
+
+  const clearWorkspace = useCallback(
+    async (): Promise<EditorFileData<S>[]> => {
+      await storage.clearWorkspace();
+
+      const relatedEntries = await loadOtherEntries();
+      loadConfigValues(relatedEntries);
+
+      return await reloadEntries();
+    },
+    [storage, loadOtherEntries, loadConfigValues, reloadEntries]
   );
 
   // Initial loading
@@ -614,6 +625,7 @@ export function usePbsPersistence<S extends PBSSchema>({
     storageMode: storage.mode,
 
     uploadFiles,
+    clearWorkspace,
     loadFile,
     reloadEntries,
     saveEntry,

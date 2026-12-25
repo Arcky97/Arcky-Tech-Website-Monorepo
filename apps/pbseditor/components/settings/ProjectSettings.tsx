@@ -1,7 +1,7 @@
 "use client";
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
 import { useToasts } from "@/providers/ToastProvider";
-import { selectProjectFolder } from "@/services/pbsProjectService";
+import { clearProjectFolder, selectProjectFolder } from "@/services/pbsProjectService";
 import { AnimatePresence, motion } from "framer-motion";
 import { useT } from "next-i18next/client";
 import { ColorButton, LabelAndTooltip, ToggleSwitch } from "ui";
@@ -33,6 +33,25 @@ export default function ProjectSettings () {
     }
   };
 
+  const handleFileAccessToggle = async (value: boolean) => {
+    if (!value) {
+      try {
+        await clearProjectFolder();
+      } catch (error) {
+        handleError(error);
+      }
+
+      updateProject({
+        fileAccess: false,
+        pbsFolder: ""
+      });
+
+      return;
+    }
+
+    updateProject({ fileAccess: true });
+  };
+
   return (
     <div className="p-2">
       <LabelAndTooltip
@@ -41,7 +60,7 @@ export default function ProjectSettings () {
       />
       <ToggleSwitch
         state={config.project.fileAccess}
-        onChange={(value) => updateProject({ fileAccess: value})}
+        onChange={handleFileAccessToggle}
         className="mb-4"
       />
       <AnimatePresence initial={false}>
