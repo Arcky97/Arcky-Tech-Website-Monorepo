@@ -5,6 +5,7 @@ import { resources } from "@/types/resources";
 import { useT } from "next-i18next/client";
 import { ChangeEvent, useRef, useState } from "react";
 import { ColorButton } from "ui";
+import ActionMenu, { ActionMenuItem } from "./actionMenu";
 
 interface PageHeaderProps {
   header: EditorHeader;
@@ -71,13 +72,45 @@ export default function PageHeader({
     }
   };
 
+  const actionItems: ActionMenuItem[] = [
+    ...(showUploadControls
+      ? [
+          {
+            key: "upload",
+            label: isUploading ? "Uploading..." : "Upload",
+            action: () => uploadInputRef.current?.click(),
+            disabled: isUploading,
+            color: "blue-700"
+          },
+          {
+            key: "clearUpload",
+            label: tButtons('clearUpload'),
+            action: handleClearWorkspace,
+            disabled: isClearing || !hasAvailableFiles,
+            color: "red-800"
+          }
+        ]
+      : []),
+    {
+      key: "wiki",
+      label: tButtons('wiki'),
+      color: "green-700"
+    },
+    {
+      key: "settings",
+      label: tButtons('settings'),
+      action: openConfigModal,
+      color: "green-700"
+    }
+  ];
+
   return (
     <div className="flex justify-between items-center mb-2">
       <div className="flex-1">
         <h1 className="head1">{tCommon('header', {
           name: tHeader('header.plural')})}</h1>
       </div>
-      <div className="flex flex-col xl:flex-row gap-2">
+      <div className="hidden xl:flex gap-2">
         {showUploadControls && (
           <>
             <ColorButton
@@ -94,14 +127,6 @@ export default function PageHeader({
               disabled={isClearing || !hasAvailableFiles}
               extraClass="min-w-22"
             />
-            <input
-              ref={uploadInputRef}
-              type="file"
-              accept=".txt"
-              multiple
-              className="hidden"
-              onChange={handleUploadChange}
-            />
           </>
         )}
         <ColorButton
@@ -116,6 +141,17 @@ export default function PageHeader({
           action={openConfigModal}
         />
       </div>
+      <div className="xl:hidden">
+        <ActionMenu triggerLabel={tButtons('actions')} items={actionItems}/>
+      </div>
+      <input
+        ref={uploadInputRef}
+        type="file"
+        accept=".txt"
+        multiple
+        className="hidden"
+        onChange={handleUploadChange}
+      />
     </div>
   )
 }
