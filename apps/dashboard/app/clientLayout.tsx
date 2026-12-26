@@ -340,6 +340,8 @@ export default function ClientLayout({ children }: { children: React.ReactNode }
     }
   }
 
+  console.log(googleAuthStatus);
+
   return (
     <CookieConsentProvider>
       <QueryClientWrapper>

@@ -10,13 +10,14 @@ import { PBSConfigProvider } from "@/providers/PBSConfigProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import ToastManager from "@/components/toasts/ToastManager";
 import PageFooter from "@/components/pageFooter";
+import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 
 export default function ClientLayout({ children}: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
   const pathname = usePathname();
   const locale = pathname.split("/").filter(Boolean)[0] ?? "en-GB";
   const [sidebarOpen, setSidebarOpen] = useState(false);
-
+  const googleAuth = useGoogleAuth();
 
   useEffect(() => {
     document.documentElement.style.setProperty("--navbar-height", "48px");
@@ -53,7 +54,12 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
                   onToggleSideNav: () => setSidebarOpen(s => !s),
                   isSidebarOpen: sidebarOpen,
                   hasSidenav: true,
-                  routes
+                  routes,
+                  auth: {
+                    status: googleAuth.status,
+                    onLogin: googleAuth.login,
+                    onLogout: googleAuth.logout
+                  }
                 }}
               > 
                 <div className="relative flex overflow-hidden">

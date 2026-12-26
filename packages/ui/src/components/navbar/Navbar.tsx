@@ -180,7 +180,7 @@ useEffect(() => {
             text="Contact"
             isShrunk={isShrunk}
           />
-          {variant === "dashboard" && auth && (
+          {(variant === "dashboard" || variant === "pbseditor") && auth && (
             auth.status === "signed-in" ? (
               <div className="relative hidden lg:inline-block" ref={authMenuRef}>
                 <ColorButton

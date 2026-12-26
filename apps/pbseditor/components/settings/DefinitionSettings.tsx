@@ -3,7 +3,7 @@ import { defaultDefinitions } from "@/config/defaultDefinitions";
 import EditableConfigList from "./EditableConfigList";
 import { useState } from "react";
 import InputSingleSelect from "ui/src/components/InputSingleSelect";
-import { definitionsConfig } from "@/config/defintionsConfig";
+import { definitionsConfig } from "@/config/definitionsConfig";
 import { definitionOptions, DefinitionOption } from "@/config/definitionOptions";
 import { useT } from "next-i18next/client";
 

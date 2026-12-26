@@ -5,9 +5,10 @@ import { forwardCookies, googleApi } from "../proxy";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-
+  const production = process.env.NODE_ENV === "production";
+  const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, production);
   if (url.searchParams.has("error")) {
-    const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, process.env.NODE_ENV === "production");
+    const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, production);
     return NextResponse.redirect(new URL("/finance?auth=cancelled", origin));
   }
 
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
     return response;
   }
 
-  const origin = getDashboardOrigin(request, publicEnv.DASHBOARD_URL, process.env.NODE_ENV === "production");
+
   const response = NextResponse.redirect(new URL("/finance", origin));
   forwardCookies(upstream, response);
   return response;

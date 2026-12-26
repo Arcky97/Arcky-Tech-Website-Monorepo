@@ -3,10 +3,8 @@ export function getDashboardOrigin(request: Request, dashboardUrl: string | unde
     if (production) {
       throw new Error("Dashboard public URL is not configured.");
     }
-
     return new URL(request.url).origin;
   }
-
   return new URL(dashboardUrl).origin;
 }
 
