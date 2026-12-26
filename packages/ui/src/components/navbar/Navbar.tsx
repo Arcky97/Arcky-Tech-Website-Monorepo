@@ -243,5 +243,5 @@ useEffect(() => {
         </div>
       </div>
     </nav>
-  )
+  );
 }
