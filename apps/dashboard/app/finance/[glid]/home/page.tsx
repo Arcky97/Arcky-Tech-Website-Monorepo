@@ -106,7 +106,7 @@ export default function FinanceHome() {
 
   const [search, setSearch] = useState("");
 
-  const openModal = (modal: "item" | "delete" | "settings") => {
+  const openModal = (modal: "item" | "delete" | "settings" | "details") => {
     setActiveModal(modal);
 
     requestAnimationFrame(() => {
@@ -499,7 +499,7 @@ export default function FinanceHome() {
                       <ColorButton
                         color="blue-800"
                         text="View details"
-                        action={() => setActiveModal("details")}
+                        action={() => openModal("details")}
                       />
                     )}
                   </div>
@@ -564,10 +564,11 @@ export default function FinanceHome() {
       )}
       {activeModal === "details" && period !== "day" && (
         <FinanceDetailsModal
+          isVisible={isVisible}
           items={periodItems}
           currentDate={currentDate}
           period={period}
-          onClose={() => setActiveModal(null)}
+          onClose={closeModal}
         />
       )}
     </section>
