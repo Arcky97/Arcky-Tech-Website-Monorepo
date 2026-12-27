@@ -35,6 +35,11 @@ export interface PBSCustomDefinitions {
   trainerTypeFlags: string[];
   typeFlags: string[];
 }
+export interface PBSProjectSummary {
+  projectId: string;
+  name: string;
+  slug: string;
+}
 
 export interface PBSConfig {
   version: number;
@@ -42,4 +47,6 @@ export interface PBSConfig {
   preferences: PBSUserPreferences;
   project: PBSProjectConfig;
   definitions: PBSCustomDefinitions;
+  activeProjectId: string | null;
+  projects: PBSProjectSummary[];
 }

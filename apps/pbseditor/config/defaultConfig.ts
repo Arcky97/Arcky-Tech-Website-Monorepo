@@ -37,5 +37,7 @@ export const DEFAULT_CONFIG: PBSConfig = {
     trainerPokemonNatures: [],
     trainerTypeFlags: [],
     typeFlags: []
-  }
+  },
+  activeProjectId: null,
+  projects: []
 }
