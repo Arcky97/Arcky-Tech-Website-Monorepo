@@ -11,6 +11,7 @@ import { ToastProvider } from "@/providers/ToastProvider";
 import ToastManager from "@/components/toasts/ToastManager";
 import PageFooter from "@/components/pageFooter";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { GoogleAuthProvider } from "@/providers/GoogleAuthProvider";
 
 export default function ClientLayout({ children}: { children: React.ReactNode }) {
   const mainRef = useRef<HTMLElement | null>(null);
@@ -43,49 +44,52 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
   return (
     <CookieConsentProvider>
       <ToastProvider>
-        <PBSConfigProvider>
-          <MainRefContext.Provider value={mainRef}>
-            <TOCProvider>
-              <ToastManager/>
-              <MainLayoutWrapper
-                navbar={{
-                  variant: "pbseditor",
-                  enableShrink: false, 
-                  onToggleSideNav: () => setSidebarOpen(s => !s),
-                  isSidebarOpen: sidebarOpen,
-                  hasSidenav: true,
-                  routes,
-                  auth: {
-                    status: googleAuth.status,
-                    onLogin: googleAuth.login,
-                    onLogout: googleAuth.logout
-                  }
-                }}
-              > 
-                <div className="relative flex overflow-hidden">
-                  <Sidebar
-                    menuItems={menuItems}
-                    docType="main"
-                    mainDocs={/^\/[^/]+\/?$/.test(pathname)}
-                    basePath={`/${locale}`}
-                    isOpen={sidebarOpen}
-                    onClose={() => setSidebarOpen(false)}
-                  />
-                  <CookieBanner/>
-                  <main ref={mainRef} className="min-w-0 flex-1">
-                    <div className="flex min-h-[calc(100dvh-168px)]">
-                      <AutoTOCWrapper>
-                        {children}
-                      </AutoTOCWrapper>
-                      <PBSTOC/>
-                    </div>
-                    <Footer/>
-                  </main>
-                </div>
-              </MainLayoutWrapper>
-            </TOCProvider>
-          </MainRefContext.Provider>
-        </PBSConfigProvider>
+        <GoogleAuthProvider>
+          <PBSConfigProvider>
+            <MainRefContext.Provider value={mainRef}>
+              <TOCProvider>
+                <ToastManager/>
+                <MainLayoutWrapper
+                  navbar={{
+                    variant: "pbseditor",
+                    enableShrink: false, 
+                    onToggleSideNav: () => setSidebarOpen(s => !s),
+                    isSidebarOpen: sidebarOpen,
+                    hasSidenav: true,
+                    routes,
+                    auth: {
+                      status: googleAuth.status,
+                      onLogin: googleAuth.login,
+                      onLogout: googleAuth.logout
+                    }
+                  }}
+                > 
+                  <div className="relative flex overflow-hidden">
+                    <Sidebar
+                      menuItems={menuItems}
+                      docType="main"
+                      mainDocs={/^\/[^/]+\/?$/.test(pathname)}
+                      basePath={`/${locale}`}
+                      isOpen={sidebarOpen}
+                      onClose={() => setSidebarOpen(false)}
+                    />
+                    <CookieBanner/>
+                    <main ref={mainRef} className="min-w-0 flex-1">
+                      <div className="flex min-h-[calc(100dvh-168px)]">
+                        <AutoTOCWrapper>
+                          {children}
+                        </AutoTOCWrapper>
+                        <PBSTOC/>
+                      </div>
+                      <Footer/>
+                    </main>
+                  </div>
+                </MainLayoutWrapper>
+              </TOCProvider>
+            </MainRefContext.Provider>
+          </PBSConfigProvider>
+        </GoogleAuthProvider>
+
       </ToastProvider>
     </CookieConsentProvider>
   )

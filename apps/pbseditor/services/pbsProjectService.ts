@@ -4,7 +4,7 @@ import { DetectedPBSPlugins, validatePBSProjectFolder } from "./pbsProjectValida
 import { ToastError } from "@/lib/ToastError";
 
 const PROJECT_STORE = "projects";
-const PROJECT_KEY = "activeProjectDirectory";
+const LOCAL_PROJECT_KEY = "local";
 
 export interface SelectedPBSProject {
   handle: FileSystemDirectoryHandle;
@@ -12,7 +12,10 @@ export interface SelectedPBSProject {
   toasts: ToastPayload[];
 }
 
-export async function selectProjectFolder(language: string): Promise<SelectedPBSProject> {
+export async function selectProjectFolder(
+  language: string,
+  projectKey: string = LOCAL_PROJECT_KEY
+): Promise<SelectedPBSProject> {
   if (!window.isSecureContext) {
     throw new ToastError(
       "Folder access requires a secure context (HTTPS or localhost)."
@@ -39,13 +42,14 @@ export async function selectProjectFolder(language: string): Promise<SelectedPBS
 
   const PBSProject = await validatePBSProjectFolder(handle, language);
 
-  await saveDirectoryHandle(handle);
+  await saveDirectoryHandle(handle, projectKey);
 
   return { handle, plugins: PBSProject.plugins, toasts: PBSProject.toasts };
 }
 
 async function saveDirectoryHandle(
-  handle: FileSystemDirectoryHandle
+  handle: FileSystemDirectoryHandle,
+  projectKey: string
 ): Promise<void> {
   const db = await openPBSDatabase();
 
@@ -54,7 +58,7 @@ async function saveDirectoryHandle(
 
     transaction.objectStore(PROJECT_STORE).put(
       handle,
-      PROJECT_KEY
+      projectKey
     );
 
     transaction.oncomplete = () => resolve();
@@ -65,26 +69,32 @@ async function saveDirectoryHandle(
   });
 }
 
-export async function getProjectFolder(): Promise<FileSystemDirectoryHandle | null> {
+export async function getProjectFolder(
+  projectKey: string = LOCAL_PROJECT_KEY
+): Promise<FileSystemDirectoryHandle | null> {
   const db = await openPBSDatabase();
 
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(PROJECT_STORE, "readonly");
     const request = transaction
       .objectStore(PROJECT_STORE)
-      .get(PROJECT_KEY);
+      .get(projectKey);
 
-    request.onsuccess = () => resolve(request.result ?? null);
+    request.onsuccess = () => 
+      resolve(request.result ?? null);
     request.onerror = () =>
       reject(request.error ?? new ToastError("Failed to load folder"));
   });
 }
 
-export async function clearProjectFolder(): Promise<void> {
+export async function clearProjectFolder(
+  projectKey: string = LOCAL_PROJECT_KEY
+): Promise<void> {
   const db = await openPBSDatabase();
 
   await new Promise<void>((resolve, reject) => {
     const transaction = db.transaction(PROJECT_STORE, "readwrite");
+    transaction.objectStore(PROJECT_STORE).delete(projectKey);
 
     transaction.oncomplete = () => resolve();
     transaction.onerror = () => 
@@ -108,8 +118,10 @@ export async function requestFolderPermission(
   ) === "granted";
 }
 
-export async function getPBSDirectory(): Promise<FileSystemDirectoryHandle> {
-  const root = await getProjectFolder();
+export async function getPBSDirectory(
+  projectKey: string = LOCAL_PROJECT_KEY
+): Promise<FileSystemDirectoryHandle> {
+  const root = await getProjectFolder(projectKey);
 
   if (!root) {
     throw new ToastError(

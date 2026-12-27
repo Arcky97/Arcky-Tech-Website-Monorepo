@@ -18,7 +18,7 @@ export default function ProjectSettings () {
   
   const handleSelectProjectFolder = async () => {
     try {
-      const project = await selectProjectFolder(i18n.language);
+      const project = await selectProjectFolder(i18n.language, config.activeProjectId ?? undefined);
 
       project.toasts.forEach(showMessage);
       updateProject({
@@ -36,7 +36,7 @@ export default function ProjectSettings () {
   const handleFileAccessToggle = async (value: boolean) => {
     if (!value) {
       try {
-        await clearProjectFolder();
+        await clearProjectFolder(config.activeProjectId ?? undefined);
       } catch (error) {
         handleError(error);
       }
