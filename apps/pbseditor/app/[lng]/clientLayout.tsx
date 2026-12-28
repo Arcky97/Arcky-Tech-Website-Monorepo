@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { ROUTES as routes } from "@/config/routes";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CookieBanner, CookieConsentProvider, Footer, MainLayoutWrapper, MainRefContext, Sidebar, TOCProvider } from "ui"; 
 import { menuItems } from "@/config/menuItems";
 import { PBSTOC } from "@/components/PBSTOC";
@@ -77,7 +77,9 @@ export default function ClientLayout({ children}: { children: React.ReactNode })
                     <main ref={mainRef} className="min-w-0 flex-1">
                       <div className="flex min-h-[calc(100dvh-168px)]">
                         <AutoTOCWrapper>
-                          {children}
+                          <Suspense>
+                            {children}
+                          </Suspense>
                         </AutoTOCWrapper>
                         <PBSTOC/>
                       </div>
