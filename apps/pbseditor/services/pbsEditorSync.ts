@@ -30,7 +30,7 @@ export async function updateSyncedPreferences(
   updates: Partial<PBSUserPreferences>
 ): Promise<Partial<PBSUserPreferences> | null> {
   return unwrap(await fetch("/api/pbs-editor/preferences", {
-    method: "POST",
+    method: "PUT",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(updates)
   }));
