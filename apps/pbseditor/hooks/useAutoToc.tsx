@@ -34,58 +34,69 @@ export function useAutoTOC(containerRef: RefObject<HTMLElement | null>) {
     const el = containerRef.current;
     if (!el) return;
 
-    const headings = Array.from(
-      el.querySelectorAll("h2, h3, h4, h5, h6")
-    ) as HTMLHeadingElement[];
+    function scan() {
+      const headings = Array.from(
+        el!.querySelectorAll("h2, h3, h4, h5, h6")
+      ) as HTMLHeadingElement[];
 
-    const slugParent = new Map<number, string>();
-    const slugCount = new Map<string, number>();
+      const slugParent = new Map<number, string>();
+      const slugCount = new Map<string, number>();
 
-    const items = headings.map(h => {
-      const level = getHeadingLevel(h.tagName);
-      const title = h.textContent?.trim() ?? "";
+      const items = headings.map(h => {
+        const level = getHeadingLevel(h.tagName);
+        const title = h.textContent?.trim() ?? "";
 
-      if (h.id) {
-        slugParent.set(level, h.id);
+        if (h.id) {
+          slugParent.set(level, h.id);
+          return {
+            title,
+            anchorId: h.id,
+            level
+          };
+        }
+
+        const baseSlug = slugify(title);
+
+        const parentSlug =
+          level === 2
+            ? ""
+            : getParentSlug(level, slugParent);
+
+        let id =
+          level === 2
+            ? baseSlug
+            : parentSlug
+              ? `${parentSlug}-${baseSlug}`
+              : baseSlug;
+
+        const count = slugCount.get(id) ?? 0;
+        if (count > 0) {
+          id = `${id}-${count}`;
+        }
+        slugCount.set(id, count + 1);
+
+        h.id = id;
+
+        slugParent.set(level, id);
+
         return {
           title,
           anchorId: h.id,
           level
         };
-      }
+      });
 
-      const baseSlug = slugify(title);
+      setItems(items);
+    }
 
-      const parentSlug =
-        level === 2
-          ? ""
-          : getParentSlug(level, slugParent);
+    scan();
 
-      let id =
-        level === 2
-          ? baseSlug
-          : parentSlug
-            ? `${parentSlug}-${baseSlug}`
-            : baseSlug;
+    const observer = new MutationObserver(() => scan());
+    observer.observe(el, { childList: true, subtree: true, characterData: true });
 
-      const count = slugCount.get(id) ?? 0;
-      if (count > 0) {
-        id = `${id}-${count}`;
-      }
-      slugCount.set(id, count + 1);
-
-      h.id = id;
-
-      slugParent.set(level, id);
-
-      return {
-        title,
-        anchorId: h.id,
-        level
-      };
-    });
-
-    setItems(items);
-    return () => setItems([]);
+    return () => {
+      observer.disconnect();
+      setItems([]);  
+    };
   }, [containerRef, setItems, pathname])
 }

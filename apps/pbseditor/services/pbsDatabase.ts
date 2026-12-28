@@ -1,5 +1,5 @@
 const DB_NAME = "PBS-Editor";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export function openPBSDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -18,6 +18,10 @@ export function openPBSDatabase(): Promise<IDBDatabase> {
 
       if (!db.objectStoreNames.contains("workspace")) {
         db.createObjectStore("workspace");
+      }
+
+      if (!db.objectStoreNames.contains("activityLog")) {
+        db.createObjectStore("activityLog");
       }
     };
 

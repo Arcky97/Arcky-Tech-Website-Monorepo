@@ -1,3 +1,5 @@
+import { PBSProjectPlugins } from "@/services/pbsPluginDefinitions";
+
 export interface PBSUserPreferences {
   language: string;
   autosave: boolean;
@@ -8,8 +10,7 @@ export interface PBSUserPreferences {
 export interface PBSProjectConfig {
   fileAccess: boolean;
   pbsFolder: string;
-  arckyPMPlugin: boolean;
-  arckyRMPlugin: boolean;
+  plugins: PBSProjectPlugins;
 }
 
 export interface PBSCustomDefinitions {

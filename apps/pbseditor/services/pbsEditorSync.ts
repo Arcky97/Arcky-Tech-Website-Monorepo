@@ -1,11 +1,12 @@
 import type { PBSCustomDefinitions, PBSUserPreferences } from "@/types/pbsConfig";
+import { PBSProjectPlugins } from "./pbsPluginDefinitions";
 
 export interface SyncedProject {
   projectId: string;
   name: string;
   slug: string;
-  plugins: Record<string, boolean>;
-  definitions: Record<string, unknown>;
+  plugins: PBSProjectPlugins;
+  definitions: PBSCustomDefinitions;
 }
 
 async function unwrap<T>(response: Response): Promise<T | null> {
@@ -42,7 +43,7 @@ export async function fetchSyncedProjects(): Promise<SyncedProject[]> {
 
 export async function createSyncedProject(
   name: string,
-  initial?: { plugins?: Record<string, boolean>; defintions?: Record<string, unknown> }
+  initial?: { plugins?: PBSProjectPlugins; definitions?: PBSCustomDefinitions }
 ): Promise<SyncedProject | null> {
   return unwrap(await fetch("/api/pbs-editor/projects", {
     method: "POST",
@@ -53,7 +54,7 @@ export async function createSyncedProject(
 
 export async function updateSyncedProject(
   projectId: string,
-  updates: { name?: string; plugins?: Record<string, boolean>; defintions?: Record<string, unknown> }
+  updates: { name?: string; plugins?: PBSProjectPlugins; definitions?: PBSCustomDefinitions }
 ): Promise<SyncedProject | null> {
   return unwrap(await fetch(`/api/pbs-editor/projects/${projectId}`, {
     method: "PATCH",

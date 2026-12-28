@@ -24,8 +24,7 @@ export default function ProjectSettings () {
       updateProject({
         pbsFolder: project.handle.name,
         fileAccess: true,
-        arckyRMPlugin: project.plugins.arckyRMPlugin,
-        arckyPMPlugin: project.plugins.arckyPMPlugin
+        plugins: project.plugins
       });
 
     } catch (error) {      
@@ -112,16 +111,16 @@ export default function ProjectSettings () {
         <div>
           <ToggleSwitch
             label={tSettings('general.installedplugins.armp.label')}
-            state={config.project.arckyRMPlugin}
-            onChange={(value) => updateProject({ arckyRMPlugin: value })}
+            state={config.project.plugins.arckyRMPlugin}
+            onChange={(value) => updateProject({ plugins: { ...config.project.plugins, arckyRMPlugin: value } })}
             className="mb-4"
           />
         </div>
         <div>
           <ToggleSwitch
             label={tSettings('general.installedplugins.apmp.label')}
-            state={config.project.arckyPMPlugin}
-            onChange={(value) => updateProject({ arckyPMPlugin: value })}
+            state={config.project.plugins.arckyPMPlugin}
+            onChange={(value) => updateProject({ plugins: { ...config.project.plugins, arckyPMPlugin: value } })}
             className="mb-4"
           />
         </div>

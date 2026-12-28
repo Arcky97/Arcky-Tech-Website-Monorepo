@@ -1,3 +1,4 @@
+import { createDefaultPluginState } from "@/services/pbsPluginDefinitions";
 import { PBSConfig } from "@/types/pbsConfig";
 
 export const DEFAULT_CONFIG: PBSConfig = {
@@ -12,8 +13,7 @@ export const DEFAULT_CONFIG: PBSConfig = {
   project: {
     fileAccess: false,
     pbsFolder: "",
-    arckyRMPlugin: false,
-    arckyPMPlugin: false
+    plugins: createDefaultPluginState()
   },
   definitions: {
     abilityFlags: [],

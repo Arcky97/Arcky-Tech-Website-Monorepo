@@ -1,4 +1,4 @@
-import { PBS_PLUGIN_DEFINITIONS } from "./pbsPluginDefinitions";
+import { createDefaultPluginState, PBS_PLUGIN_DEFINITIONS } from "./pbsPluginDefinitions";
 import { ToastPayload } from "@/types/toasts.type";
 import { ToastError } from "@/lib/ToastError";
 
@@ -61,10 +61,7 @@ export async function validatePBSProjectFolder(
     }
   }
 
-  const detectedPlugins: DetectedPBSPlugins = {
-    arckyRMPlugin: false,
-    arckyPMPlugin: false
-  };
+  const detectedPlugins: DetectedPBSPlugins = createDefaultPluginState();
 
   for (const plugin of PBS_PLUGIN_DEFINITIONS) {
     const installed = installedPluginFolders.has(

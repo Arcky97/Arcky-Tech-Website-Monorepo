@@ -23,6 +23,7 @@ import filterPBSFiles from "@/utils/filterPBSFiles";
 
 export function usePbsStorage(): PBSStorage {
   const { config } = usePBSConfig();
+  const activeProjectKey = config.activeProjectId ?? undefined;
 
   const mode: PBSStorageMode = config.project.fileAccess
     ? "directory"
@@ -42,22 +43,16 @@ export function usePbsStorage(): PBSStorage {
         return stored.content;
       }
 
-      const directory = await getPBSDirectory();
-
+      const directory = await getPBSDirectory(activeProjectKey);
       const handle = await directory.getFileHandle(file);
-
       const fileData = await handle.getFile();
-      
       return fileData.text(); 
     },
-    [mode]
+    [mode, activeProjectKey]
   );
 
   const writeFile = useCallback(
-    async (
-      file: string,
-      content: string 
-    ): Promise<void> => {
+    async (file: string, content: string): Promise<void> => {
       if (mode === "upload") {
         const existing = await getWorkspaceFile(file);
         if (!existing) {
@@ -75,10 +70,8 @@ export function usePbsStorage(): PBSStorage {
         return;
       }
 
-      const directory = await getPBSDirectory();
-
+      const directory = await getPBSDirectory(activeProjectKey);
       const handle = await directory.getFileHandle(file);
-
       const writable = await handle.createWritable();
 
       try {
@@ -89,7 +82,7 @@ export function usePbsStorage(): PBSStorage {
         throw error;
       }
     }, 
-    [mode]
+    [mode, activeProjectKey]
   );
 
   const downloadFile = useCallback(
@@ -106,7 +99,7 @@ export function usePbsStorage(): PBSStorage {
       let files: string[];
 
       if (mode === "directory") {
-        const directory = await getPBSDirectory();
+        const directory = await getPBSDirectory(activeProjectKey);
 
         files = [];
 
@@ -123,7 +116,7 @@ export function usePbsStorage(): PBSStorage {
         a.localeCompare(b)
       );
     },
-    [mode]
+    [mode, activeProjectKey]
   );
 
   const clearWorkspace = useCallback(async (): Promise<void> => {

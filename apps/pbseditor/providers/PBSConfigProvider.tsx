@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import type { PBSConfig, PBSUserPreferences, PBSProjectConfig, PBSCustomDefinitions } from "@/types/pbsConfig";
+import type { PBSConfig, PBSUserPreferences, PBSProjectConfig, PBSCustomDefinitions, PBSProjectSummary } from "@/types/pbsConfig";
 
 import { DEFAULT_CONFIG } from "@/config/defaultConfig";
 import { loadPBSConfig, savePBSConfig } from "@/services/pbsConfigStorage";
@@ -18,7 +18,8 @@ import { LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, setLanguageCookie } from "@/confi
 import { usePathname, useRouter } from "next/navigation";
 import PBSConfigModal from "@/components/settings/PBSConfigModal";
 import { useGoogleAuthContext } from "./GoogleAuthProvider";
-import { getProjectFolder } from "@/services/pbsProjectService";
+import { clearProjectFolder, getProjectFolder } from "@/services/pbsProjectService";
+import { clearActivity } from "@/services/pbsActivityLogService";
 
 interface PBSConfigContextValue {
   config: PBSConfig;
@@ -176,7 +177,7 @@ const PBSConfigContext =
       setConfig(structuredClone(DEFAULT_CONFIG));
     }, []);
 
-    // Pull one project's plugins/defintions + this device's folder binding into active state.
+    // Pull one project's plugins/definitions + this device's folder binding into active state.
     const switchActiveProject = useCallback(
       async (projectId: string) => {
         try {
@@ -198,8 +199,7 @@ const PBSConfigContext =
             project: {
               fileAccess: Boolean(localHandle),
               pbsFolder: localHandle?.name ?? "",
-              arckyRMPlugin: match?.plugins.arckyRMPlugin ?? current.project.arckyRMPlugin,
-              arckyPMPlugin: match?.plugins.arckyPMPlugin ?? current.project.arckyPMPlugin
+              plugins: match?.plugins ?? current.project.plugins
             },
             definitions: {
               ...DEFAULT_CONFIG.definitions,
@@ -211,7 +211,10 @@ const PBSConfigContext =
 
           setError(null);
         } catch (error) {
-          setError(error instanceof Error ? error.message : "Failed to switch projects.");
+          setError(error instanceof Error 
+            ? error.message 
+            : "Failed to switch projects."
+          );
         }
       }, 
       []
@@ -219,24 +222,103 @@ const PBSConfigContext =
 
     const createProject = useCallback(
       async (name: string) => {
+        try {
+          const created = await createSyncedProject(name);
+          if (!created) throw new Error("Failed to create project");
 
+          setConfig(current => ({
+            ...current,
+            projects: [
+              ...current.projects, { 
+                projectId: created.projectId, 
+                name: created.name, 
+                slug: created.slug 
+              }
+            ]
+          }));
+
+          await switchActiveProject(created.projectId);
+        } catch (error) {
+          setError(error instanceof Error 
+            ? error.message 
+            : "Faield to create project."
+          );
+          throw error;
+        }
       }, 
-      []
-    )
+      [switchActiveProject]
+    );
 
     const renameProject = useCallback(
       async (projectId: string, name: string) => {
+        try {
+          const updated = await updateSyncedProject(projectId, {
+            name
+          });
+          if (!updated) throw new Error("Failed to rename project.");
 
+          setConfig(current => ({
+            ...current,
+            projects: current.projects.map(p => 
+              p.projectId === projectId 
+                ? { 
+                    ...p, 
+                    name: updated.name, 
+                    slug: updated.slug 
+                  } 
+                : p
+            )
+          }))
+        } catch (error) {
+          setError(error instanceof Error 
+            ? error.message 
+            : "Failed to rename project."
+          );
+          throw error;
+        }
       }, 
       []
     );
 
     const deleteProject = useCallback(
       async (projectId: string) => {
+        try {
+          const removed = await deleteSyncedProject(projectId);
+          if (!removed) throw new Error("Failed to delete project.");
 
+          await clearProjectFolder(projectId);
+          await clearActivity(projectId);
+
+          const wasActive = config.activeProjectId === projectId;
+          const remaining = config.projects.filter(p => p.projectId !== projectId);
+
+          setConfig(current => ({
+            ...current,
+            projects: current.projects.filter(p => p.projectId !== projectId)
+          }));
+ 
+          if (wasActive) {
+            if (remaining[0]) {
+              await switchActiveProject(remaining[0].projectId);
+            } else {
+              setConfig(current => ({
+                ...current,
+                activeProjectId: null,
+                project: structuredClone(DEFAULT_CONFIG.project),
+                definitions: structuredClone(DEFAULT_CONFIG.definitions)
+              }));
+            }
+          }
+        } catch (error) {
+          setError(error instanceof Error 
+            ? error.message 
+            : "Failed to delete project."
+          );
+          throw error;
+        }
       }, 
-      []
-    )
+      [config.activeProjectId, config.projects, switchActiveProject]
+    );
 
     // On sign-in, the server becomes the source of truth: pull preferences + the project
     // list, then resolve which project should be active (keep the current one if it still
@@ -247,7 +329,48 @@ const PBSConfigContext =
       let cancelled = false;
 
       async function syncFromServer() {
+        try {
+          const [serverPreferences, serverProjects] = await Promise.all([
+            fetchSyncedPreferences(),
+            fetchSyncedProjects()
+          ]);
 
+          if (cancelled) return;
+
+          const projects: PBSProjectSummary[] = serverProjects.map(p => ({
+            projectId: p.projectId,
+            name: p.name,
+            slug: p.slug
+          }));
+
+          setConfig(current => ({
+            ...current,
+            preferences: serverPreferences 
+              ? {
+                ...current.preferences,
+                ...serverPreferences
+                } 
+              : current.preferences,
+              projects
+          }));
+
+          const targetId =
+            config.activeProjectId && 
+            projects.some(p => p.projectId === config.activeProjectId) 
+              ? config.activeProjectId
+              : projects[0]?.projectId ?? null;
+
+          if (targetId) {
+            await switchActiveProject(targetId);
+          }
+        } catch (error) {
+          if (!cancelled) {
+            setError(error instanceof Error 
+              ? error.message 
+              : "Failed to load your synced PBS Editor data."
+            );
+          }
+        }
       }
 
       void syncFromServer();
@@ -269,9 +392,7 @@ const PBSConfigContext =
         try {
           await savePBSConfig(config);
 
-          if (!cancelled) {
-            setError(null);
-          }
+          if (!cancelled) setError(null);
         } catch (error) {
           if (!cancelled) {
             setError(
@@ -281,9 +402,7 @@ const PBSConfigContext =
             );
           }
         } finally {
-          if (!cancelled) {
-            setIsSaving(false);
-          }
+          if (!cancelled) setIsSaving(false);
         }
       }, 300);
 
@@ -300,7 +419,17 @@ const PBSConfigContext =
       let cancelled = false;
 
       const timeout = window.setTimeout(async () => {
-
+        try {
+          await updateSyncedPreferences(config.preferences);
+          if (!cancelled) setError(null);
+        } catch (error) {
+          if (!cancelled) {
+            setError(error instanceof Error
+              ? error.message 
+              : "Failed to sync preferences to the server."
+            );
+          }
+        }
       }, 500);
 
       return () => {
@@ -317,7 +446,21 @@ const PBSConfigContext =
       const projectId = config.activeProjectId;
 
       const timeout = window.setTimeout(async () => {
+        try {
+          await updateSyncedProject(projectId, {
+            plugins: config.project.plugins,
+            definitions: config.definitions
+          })
 
+          if (!cancelled) setError(null);
+        } catch (error) {
+          if (!cancelled) {
+            setError(error instanceof Error 
+              ? error.message 
+              : "Failed to sync project to the server."
+            );
+          }
+        }
       }, 500);
 
       return () => {
@@ -328,8 +471,7 @@ const PBSConfigContext =
       isLoading,
       googleAuth.status,
       config.activeProjectId,
-      config.project.arckyRMPlugin,
-      config.project.arckyPMPlugin,
+      config.project.plugins,
       config.definitions
     ]);
 

@@ -11,6 +11,7 @@ import { useToastError } from "../useToastError";
 import type { 
   PBSEditorEntry,
   PBSEntry,
+  PBSParseResult,
   PBSSchema 
 } from "@/types/pbs/pbs.type";
 
@@ -31,6 +32,9 @@ import type { PBSImportConfig, TSVImportResult, TSVRow } from "@/types/pbs/pbs-i
 import { importTsvFile } from "@/services/pbsTsvImportService";
 import getTabName from "@/utils/getTabName";
 import { ToastError } from "@/lib/ToastError";
+import { importFromProject } from "@/services/pbsCrossProjectImportService";
+import { usePBSConfig } from "@/providers/PBSConfigProvider";
+import { recordActivity, removeActivity } from "@/services/pbsActivityLogService";
 
 interface UseEditorCommandsOptions<S extends PBSSchema> {
   header: EditorHeader,
@@ -40,6 +44,10 @@ interface UseEditorCommandsOptions<S extends PBSSchema> {
   allEntries: EditorFileData<S>[];
   files: string[];
   otherEntries: EditorOtherEntries;
+
+  pbsType: string;
+
+  parser: (content: string) => PBSParseResult<S>;
 
   setActiveUid: Dispatch<SetStateAction<string | null>>;
   setActiveEntries: Dispatch<SetStateAction<EditorTab<S>[]>>;
@@ -90,6 +98,8 @@ export function useEditorCommands<S extends PBSSchema>({
   allEntries,
   files,
   otherEntries,
+  pbsType,
+  parser,
   setActiveUid,
   setActiveEntries,
   createNewEntry,
@@ -102,6 +112,7 @@ export function useEditorCommands<S extends PBSSchema>({
   isSyncingAfterSave,
   importConfig
 }: UseEditorCommandsOptions<S>) {
+
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [pendingImport, setPendingImport] =
     useState<TSVImportResult | null>(null);
@@ -109,6 +120,8 @@ export function useEditorCommands<S extends PBSSchema>({
   const { t: tToasts } = useT("toasts");
   const { showMessage } = useToasts();
   const { handleError } = useToastError();
+  const { config } = usePBSConfig();
+  const projectKey = config.activeProjectId ?? "local";
   
   const headerKey = header.plural.toLowerCase().replace(/\s+/g, "") as keyof typeof resources;
 
@@ -172,6 +185,12 @@ export function useEditorCommands<S extends PBSSchema>({
           }),
           type: "save",
           duration: 15000
+        });
+
+        void recordActivity(projectKey, {
+          pbsType,
+          file: tab.file,
+          entryId: savedData.id
         });
 
         return true;
@@ -270,6 +289,14 @@ export function useEditorCommands<S extends PBSSchema>({
           type: "save",
           duration: 15000
         });
+
+        for (const saved of result.savedEntries) {
+          void recordActivity(projectKey, {
+            pbsType,
+            file: saved.file,
+            entryId: saved.entry.id
+          });
+        }
       } catch (error) {
         handleError(error);
       } finally {
@@ -353,6 +380,8 @@ export function useEditorCommands<S extends PBSSchema>({
           type: "delete",
           duration: 15000
         });
+
+        void removeActivity(projectKey, pbsType, tab.file, tab.selectedId);
 
         return true;
       } catch (error) {
@@ -585,6 +614,27 @@ export function useEditorCommands<S extends PBSSchema>({
 
   const cancelImport = () => setPendingImport(null);
 
+  const prepareImportFromProject = useCallback(
+    async (sourceProjectId: string): Promise<void> => {
+      if (!importConfig) return;
+
+      try {
+        const result = await importFromProject(
+          sourceProjectId,
+          pbsType,
+          header.plural,
+          parser,
+          importConfig
+        );
+
+        setPendingImport(result);
+      } catch (error) {
+        handleError(error);
+      }
+    },
+    [pbsType, parser, header.plural, importConfig, handleError]
+  );
+
   return {
     isSavingAll,
     handleSave,
@@ -592,6 +642,7 @@ export function useEditorCommands<S extends PBSSchema>({
     handleDelete,
     pendingImport,
     prepareImport,
+    prepareImportFromProject,
     confirmImport,
     cancelImport
   }

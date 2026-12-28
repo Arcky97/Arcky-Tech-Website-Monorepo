@@ -16,3 +16,16 @@ export const PBS_PLUGIN_DEFINITIONS: PBSPluginDefinition[] = [
     configKey: "arckyPMPlugin"
   }
 ];
+
+export type PBSPluginKey = PBSPluginDefinition["configKey"];
+
+export type PBSProjectPlugins = {
+  [K in PBSPluginKey]: boolean;
+};
+
+export function createDefaultPluginState(): PBSProjectPlugins {
+  return PBS_PLUGIN_DEFINITIONS.reduce((state, plugin) => {
+    state[plugin.configKey] = false;
+    return state;
+  }, {} as PBSProjectPlugins);
+}
