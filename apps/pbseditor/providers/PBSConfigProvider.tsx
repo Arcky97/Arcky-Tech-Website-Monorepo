@@ -26,6 +26,7 @@ interface PBSConfigContextValue {
   isLoading: boolean;
   isSaving: boolean;
   error: string | null;
+  isSignedIn: boolean;
 
   updatePreferences: (
     updates: Partial<PBSUserPreferences>

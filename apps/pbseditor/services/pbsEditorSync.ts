@@ -9,6 +9,14 @@ export interface SyncedProject {
   definitions: PBSCustomDefinitions;
 }
 
+export interface SyncedActivityEntry {
+  projectId: string;
+  pbsType: string;
+  file: string;
+  entryId: string;
+  updatedAt: string;
+}
+
 async function unwrap<T>(response: Response): Promise<T | null> {
   if (!response.ok) return null;
 
@@ -63,7 +71,38 @@ export async function updateSyncedProject(
   }));
 }
 
-export async function deleteSyncedProject(projectId: string): Promise<boolean> {
+export async function deleteSyncedProject(
+  projectId: string
+): Promise<boolean> {
   const response = await fetch(`/api/pbs-editor/projects/${projectId}`, { method: "DELETE" });
   return response.ok;
+}
+
+export async function fetchSyncedActivity(
+  projectId: string
+): Promise<SyncedActivityEntry[]> {
+  return (await unwrap<SyncedActivityEntry[]>(
+    await fetch(`/api/pbs-editor/activity?projectId=${encodeURIComponent(projectId)}`, { 
+      cache: "no-store" 
+    })
+  )) ?? [];
+} 
+
+export async function recordSyncedActivity(
+  entry: { projectId: string, pbsType: string; file: string; entryId: string}
+): Promise<void> {
+  await fetch("/api/pbs-editor/activity", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(entry)
+  });
+}
+
+export async function removeSyncedActivity(
+  entry: { projectId: string, pbsType: string; file: string; entryId: string }
+): Promise<void> {
+  const params = new URLSearchParams(entry);
+  await fetch (`/api/pbs-editor/activity?${params.toString()}`, {
+    method: "DELETE"
+  });
 }

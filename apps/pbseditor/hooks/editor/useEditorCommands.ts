@@ -34,7 +34,7 @@ import getTabName from "@/utils/getTabName";
 import { ToastError } from "@/lib/ToastError";
 import { importFromProject } from "@/services/pbsCrossProjectImportService";
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
-import { recordActivity, removeActivity } from "@/services/pbsActivityLogService";
+import { recordActivity, removeActivity } from "@/services/pbsActivityLog";
 
 interface UseEditorCommandsOptions<S extends PBSSchema> {
   header: EditorHeader,
@@ -120,7 +120,7 @@ export function useEditorCommands<S extends PBSSchema>({
   const { t: tToasts } = useT("toasts");
   const { showMessage } = useToasts();
   const { handleError } = useToastError();
-  const { config } = usePBSConfig();
+  const { config, isSignedIn } = usePBSConfig();
   const projectKey = config.activeProjectId ?? "local";
   
   const headerKey = header.plural.toLowerCase().replace(/\s+/g, "") as keyof typeof resources;
@@ -187,7 +187,7 @@ export function useEditorCommands<S extends PBSSchema>({
           duration: 15000
         });
 
-        void recordActivity(projectKey, {
+        void recordActivity(isSignedIn, projectKey, {
           pbsType,
           file: tab.file,
           entryId: savedData.id
@@ -210,7 +210,10 @@ export function useEditorCommands<S extends PBSSchema>({
       handleError,
       tToasts,
       tHeader,
-      isSyncingAfterSave
+      isSyncingAfterSave,
+      isSignedIn,
+      projectKey,
+      pbsType
     ]
   );
 
@@ -291,7 +294,7 @@ export function useEditorCommands<S extends PBSSchema>({
         });
 
         for (const saved of result.savedEntries) {
-          void recordActivity(projectKey, {
+          void recordActivity(isSignedIn, projectKey, {
             pbsType,
             file: saved.file,
             entryId: saved.entry.id
@@ -314,7 +317,10 @@ export function useEditorCommands<S extends PBSSchema>({
       handleError,
       tToasts,
       tHeader,
-      isSyncingAfterSave
+      isSyncingAfterSave,
+      isSignedIn,
+      projectKey,
+      pbsType
     ]
   );
 
@@ -381,7 +387,7 @@ export function useEditorCommands<S extends PBSSchema>({
           duration: 15000
         });
 
-        void removeActivity(projectKey, pbsType, tab.file, tab.selectedId);
+        void removeActivity(isSignedIn, projectKey, { pbsType, file: tab.file, entryId: tab.selectedId});
 
         return true;
       } catch (error) {
@@ -403,7 +409,10 @@ export function useEditorCommands<S extends PBSSchema>({
       handleError,
       tToasts,
       tHeader,
-      isSyncingAfterSave
+      isSyncingAfterSave,
+      isSignedIn,
+      projectKey,
+      pbsType
     ]
   );
 

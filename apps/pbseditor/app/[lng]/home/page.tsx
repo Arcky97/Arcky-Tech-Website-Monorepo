@@ -6,19 +6,19 @@ import Link from "next/link";
 import { UnderConstruction } from "ui";
 
 import { usePBSConfig } from "@/providers/PBSConfigProvider";
-import { listActivity, type ActivityLogEntry } from "@/services/pbsActivityLogService";
+import { ActivityEntry, listActivity } from "@/services/pbsActivityLog";
 
 export default function Home() {
-  const { config } = usePBSConfig();
+  const { config, isSignedIn } = usePBSConfig();
   const { lng } = useParams<{lng: string }>();
-  const [entries, setEntries] = useState<ActivityLogEntry[]>([]);
+  const [entries, setEntries] = useState<ActivityEntry[]>([]);
   
   const projectKey = config.activeProjectId ?? "local";
 
   useEffect(() => {
     let cancelled = false;
 
-    void listActivity(projectKey).then(result => {
+    void listActivity(isSignedIn, projectKey).then(result => {
       if (!cancelled) setEntries(result);
     });
 

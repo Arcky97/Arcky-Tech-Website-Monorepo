@@ -57,7 +57,6 @@ export async function POST(req: Request) {
     );
   }
 
-  console.log(body);
   const res = await fetch(`${env.API_BASE_URL}/v1/finance`, {
     method: "POST",
     headers: {

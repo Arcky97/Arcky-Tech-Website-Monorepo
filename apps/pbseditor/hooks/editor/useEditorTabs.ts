@@ -95,8 +95,8 @@ export function useEditorTabs<S extends PBSSchema>({
       for (const file of allEntries) {
         showMessage({
           entryUid: uuid(),
-          message: tTabs("emptyFile"),
-          type: "error",
+          message: tTabs("emptyFile", { file: file.name }),
+          type: "warning",
           duration: 25000
         });
       }

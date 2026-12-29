@@ -111,7 +111,7 @@ export function usePbsStorage(): PBSStorage {
       } else {
         files = await listWorkspaceFiles();
       }
-
+      
       return filterPBSFiles(files, pbsType).sort((a, b) => 
         a.localeCompare(b)
       );
