@@ -1,5 +1,6 @@
 import type { PBSCustomDefinitions, PBSUserPreferences } from "@/types/pbsConfig";
 import { PBSProjectPlugins } from "./pbsPluginDefinitions";
+import { ToastError } from "@/lib/ToastError";
 
 export interface SyncedProject {
   projectId: string;
@@ -81,11 +82,13 @@ export async function deleteSyncedProject(
 export async function fetchSyncedActivity(
   projectId: string
 ): Promise<SyncedActivityEntry[]> {
-  return (await unwrap<SyncedActivityEntry[]>(
+  const projects = await unwrap<SyncedActivityEntry[]>(
     await fetch(`/api/pbs-editor/activity?projectId=${encodeURIComponent(projectId)}`, { 
       cache: "no-store" 
-    })
-  )) ?? [];
+    }
+  ));
+  if (!projects) throw new ToastError("Failed to load your pojects.");
+  return projects;
 } 
 
 export async function recordSyncedActivity(

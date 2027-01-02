@@ -47,7 +47,7 @@ export async function selectProjectFolder(
   return { handle, plugins: PBSProject.plugins, toasts: PBSProject.toasts };
 }
 
-async function saveDirectoryHandle(
+export async function saveDirectoryHandle(
   handle: FileSystemDirectoryHandle,
   projectKey: string
 ): Promise<void> {

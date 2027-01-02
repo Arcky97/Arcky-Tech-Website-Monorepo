@@ -2,11 +2,12 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
-import type { PBSConfig, PBSUserPreferences, PBSProjectConfig, PBSCustomDefinitions, PBSProjectSummary } from "@/types/pbsConfig";
+import type { PBSConfig, PBSUserPreferences, PBSProjectConfig, PBSCustomDefinitions } from "@/types/pbsConfig";
 
 import { DEFAULT_CONFIG } from "@/config/defaultConfig";
 import { loadPBSConfig, savePBSConfig } from "@/services/pbsConfigStorage";
 import { 
+  type SyncedProject,
   fetchSyncedPreferences,
   updateSyncedPreferences,
   fetchSyncedProjects,
@@ -14,12 +15,14 @@ import {
   updateSyncedProject,
   deleteSyncedProject
 } from "@/services/pbsEditorSync";
+import { saveDirectoryHandle } from "@/services/pbsProjectService";
 import { LANGUAGE_COOKIE, SUPPORTED_LANGUAGES, setLanguageCookie } from "@/config/languages";
 import { usePathname, useRouter } from "next/navigation";
 import PBSConfigModal from "@/components/settings/PBSConfigModal";
 import { useGoogleAuthContext } from "./GoogleAuthProvider";
 import { clearProjectFolder, getProjectFolder } from "@/services/pbsProjectService";
 import { clearActivity } from "@/services/pbsActivityLogService";
+import { ToastError } from "@/lib/ToastError";
 
 interface PBSConfigContextValue {
   config: PBSConfig;
@@ -27,6 +30,8 @@ interface PBSConfigContextValue {
   isSaving: boolean;
   error: string | null;
   isSignedIn: boolean;
+  isConfigReady: boolean;
+  syncError: string | null;
 
   updatePreferences: (
     updates: Partial<PBSUserPreferences>
@@ -53,6 +58,34 @@ interface PBSConfigContextValue {
   openConfigModal: () => void;
   closeConfigModal: () => Promise<void>;
 }
+const ACTIVE_PROJECT_KEY = "pbs_editor_active_project";
+
+function toLocalConfig(stored: PBSConfig ): PBSConfig {
+  return {
+    ...structuredClone(DEFAULT_CONFIG),
+    ...stored, 
+    preferences: { ...DEFAULT_CONFIG.preferences, ...stored.preferences },
+    project: { ...DEFAULT_CONFIG.project, ...stored.project },
+    definitions: { ...DEFAULT_CONFIG.definitions, ...stored.definitions },
+    projects: [],
+    activeProjectId: null
+  };
+}
+
+// Without a project, a signed-in user's defintions would not be saved anywhere
+async function createFirstProject(): Promise<SyncedProject> {
+  const local = toLocalConfig((await loadPBSConfig()) ?? DEFAULT_CONFIG);
+  const created = await createSyncedProject("My Project", {
+    plugins: local.project.plugins,
+    definitions: local.definitions
+  });
+  if (!created) throw new ToastError("Failed to create your fist project.");
+
+  const handle = await getProjectFolder();
+  if (handle) await saveDirectoryHandle(handle, created.projectId);
+
+  return created;
+}
 
 const PBSConfigContext =
   createContext<PBSConfigContextValue | null>(null);
@@ -72,6 +105,8 @@ const PBSConfigContext =
     const [error, setError] = useState<string | null>(null);
     const [isConfigModalOpen, setIsConfigModalOpen] = useState(false);
     const [isFirstTimeSetup, setIsFirstTimeSetup] = useState(false);
+    const [configSource, setConfigSource] = useState<"local" | "synced">("local");
+    const [syncError, setSyncError] = useState<string | null>(null);
 
     // Load the local cache first - this is always the fastest path to a usable config,
     // regardless of sign-in state. If signed in, the server-sync effect bellow then
@@ -84,15 +119,7 @@ const PBSConfigContext =
           const stored = await loadPBSConfig();
 
           if (!cancelled && stored) {
-            const merged: PBSConfig = {
-              ...structuredClone(DEFAULT_CONFIG),
-              ...stored,
-              preferences: { ...DEFAULT_CONFIG.preferences, ...stored.preferences },
-              project: { ...DEFAULT_CONFIG.project, ...stored.project },
-              definitions: { ...DEFAULT_CONFIG.definitions, ...stored.definitions },
-              projects: stored.projects ?? [],
-              activeProjectId: stored.activeProjectId ?? null
-            };
+            const merged = toLocalConfig(stored);
 
             setConfig(merged);
 
@@ -178,48 +205,58 @@ const PBSConfigContext =
       setConfig(structuredClone(DEFAULT_CONFIG));
     }, []);
 
-    // Pull one project's plugins/definitions + this device's folder binding into active state.
-    const switchActiveProject = useCallback(
-      async (projectId: string) => {
-        try {
-          const [projects, localHandle] = await Promise.all([
-            fetchSyncedProjects(),
-            getProjectFolder(projectId)
-          ]);
+    const applyProject = useCallback(async (
+      projects: SyncedProject[],
+      projectId: string,
+      preferences?: Partial<PBSUserPreferences> | null
+    ) => {
+      const match = projects.find(p => p.projectId === projectId);
+      if (!match) throw new ToastError("Project not found.");
 
-          const match = projects.find(p => p.projectId === projectId);
+      const handle = await getProjectFolder(projectId);
+      localStorage.setItem(ACTIVE_PROJECT_KEY, projectId);
 
-          setConfig(current => ({
-            ...current,
-            activeProjectId: projectId,
-            projects: projects.map(p => ({ 
-              projectId: p.projectId, 
-              name: p.name, 
-              slug: p.slug 
-            })),
-            project: {
-              fileAccess: Boolean(localHandle),
-              pbsFolder: localHandle?.name ?? "",
-              plugins: match?.plugins ?? current.project.plugins
-            },
-            definitions: {
-              ...DEFAULT_CONFIG.definitions,
-              ...(match?.definitions as 
-                Partial<PBSCustomDefinitions> | undefined
-              )
-            }
-          }));
-
-          setError(null);
-        } catch (error) {
-          setError(error instanceof Error 
-            ? error.message 
-            : "Failed to switch projects."
-          );
+      setConfig(current => ({
+        ...current,
+        preferences: { 
+          ...current.preferences, 
+          ...preferences 
+        },
+        activeProjectId: projectId,
+        projects: projects.map(({ projectId, name, slug }) => ({
+          projectId,
+          name,
+          slug
+        })),
+        project: {
+          fileAccess: Boolean(handle),
+          pbsFolder: handle?.name ?? "",
+          plugins: { 
+            ...DEFAULT_CONFIG.project.plugins, 
+            ...match.plugins 
+          }
+        },
+        definitions: { 
+          ...DEFAULT_CONFIG.definitions, 
+          ...match.definitions 
         }
-      }, 
-      []
-    );
+      }));
+      setConfigSource("synced");
+    }, []);
+
+    const switchActiveProject = useCallback(async (
+      projectId: string
+    ) => {
+      try {
+        await applyProject(await fetchSyncedProjects(), projectId);
+        setError(null);
+      } catch (error) {
+        setError(error instanceof Error 
+          ? error.message 
+          : "Failed to switch projects."
+        );
+      }
+    }, [applyProject])
 
     const createProject = useCallback(
       async (name: string) => {
@@ -325,50 +362,34 @@ const PBSConfigContext =
     // list, then resolve which project should be active (keep the current one if it still
     // exists, otherwise fall back to the first one).
     useEffect(() => {
-      if (googleAuth.status !== "signed-in") return;
+      if (isLoading || googleAuth.status !== "signed-in") return;
 
       let cancelled = false;
 
       async function syncFromServer() {
+        setSyncError(null);
+
         try {
-          const [serverPreferences, serverProjects] = await Promise.all([
+          const [preferences, existing] = await Promise.all([
             fetchSyncedPreferences(),
             fetchSyncedProjects()
           ]);
-
           if (cancelled) return;
 
-          const projects: PBSProjectSummary[] = serverProjects.map(p => ({
-            projectId: p.projectId,
-            name: p.name,
-            slug: p.slug
-          }));
+          const projects = existing.length ? existing : [await createFirstProject()];
+          const slug = new URLSearchParams(window.location.search).get("project");
+          const remembered = localStorage.getItem(ACTIVE_PROJECT_KEY);
+          const target =
+            projects.find(p => p.slug === slug) ?? 
+            projects.find(p => p.projectId === remembered) ??
+            projects[0];
 
-          setConfig(current => ({
-            ...current,
-            preferences: serverPreferences 
-              ? {
-                ...current.preferences,
-                ...serverPreferences
-                } 
-              : current.preferences,
-              projects
-          }));
-
-          const targetId =
-            config.activeProjectId && 
-            projects.some(p => p.projectId === config.activeProjectId) 
-              ? config.activeProjectId
-              : projects[0]?.projectId ?? null;
-
-          if (targetId) {
-            await switchActiveProject(targetId);
-          }
+          if (target) await applyProject(projects, target.projectId, preferences);
         } catch (error) {
           if (!cancelled) {
-            setError(error instanceof Error 
+            setSyncError(error instanceof Error 
               ? error.message 
-              : "Failed to load your synced PBS Editor data."
+              : "Failed to load your synced data."
             );
           }
         }
@@ -376,14 +397,31 @@ const PBSConfigContext =
 
       void syncFromServer();
 
-      return () => { cancelled = true };
-      // only re-run when sign-in status itself changes
-      // estlint-disable-next-line react-hooks/exhaustive-deps
-    }, [googleAuth.status]);
+      return () => { cancelled = true; };
+    }, [isLoading, googleAuth.status, applyProject]);
+
+    // Restore the local state after logout
+    useEffect(() => {
+      if (googleAuth.status !== "signed-out" || configSource !== "synced") return;
+
+      let cancelled = false;
+
+      void loadPBSConfig()
+        .then(stored => {
+          if (cancelled) return;
+          setConfig(toLocalConfig(stored ?? DEFAULT_CONFIG));
+          setConfigSource("local");
+        })
+        .catch(() => {
+          if (!cancelled) setSyncError("Failed to restore our local settings.");
+        });
+
+      return () => { cancelled = true; };
+    }, [googleAuth.status, configSource]);
 
     // IndexedDB stays a cache in both states - cheap, always kept warm for instant reloads.
     useEffect(() => {
-      if (isLoading) return;
+      if (isLoading || configSource !== "local") return;
 
       let cancelled = false;
 
@@ -411,11 +449,11 @@ const PBSConfigContext =
         cancelled = true;
         window.clearTimeout(timeout);
       };
-    }, [config, isLoading]);
+    }, [config, isLoading, configSource]);
 
     // When signed in, also push preferences to the server (debounced).
     useEffect(() => {
-      if (isLoading || googleAuth.status !== "signed-in") return;
+      if (isLoading || googleAuth.status !== "signed-in" || configSource !== "synced") return;
 
       let cancelled = false;
 
@@ -437,11 +475,11 @@ const PBSConfigContext =
         cancelled = true;
         window.clearTimeout(timeout);
       };
-    }, [isLoading, googleAuth.status, config.preferences]);
+    }, [isLoading, googleAuth.status, config.preferences, configSource]);
 
     // When signed in, also push the active project's plugins/definitions (debounced).
     useEffect(() => {
-      if (isLoading || googleAuth.status !== "signed-in" || !config.activeProjectId) return;
+      if (isLoading || googleAuth.status !== "signed-in" || configSource !== "synced" || !config.activeProjectId) return;
 
       let cancelled = false;
       const projectId = config.activeProjectId;
@@ -473,14 +511,41 @@ const PBSConfigContext =
       googleAuth.status,
       config.activeProjectId,
       config.project.plugins,
-      config.definitions
+      config.definitions,
+      configSource
     ]);
+
+    const persist = useCallback(async (
+      next: PBSConfig
+    ) => {
+      if (configSource === "local") {
+        await savePBSConfig(next);
+        return;
+      }
+
+      // Locally, only remember that setup was completed on this device
+      const local = (await loadPBSConfig()) ?? DEFAULT_CONFIG;
+
+      await Promise.all([
+        savePBSConfig({ 
+          ...local, 
+          setupCompleted: next.setupCompleted
+        }),
+        updateSyncedPreferences(next.preferences),
+        next.activeProjectId
+          ? updateSyncedProject(next.activeProjectId, {
+              plugins: next.project.plugins,
+              definitions: next.definitions
+            })
+          : null
+      ]);
+    }, [configSource]);
 
     const saveNow = useCallback(async () => {
       setIsSaving(true);
 
       try {
-        await savePBSConfig(config);
+        await persist(config);
         setError(null);
       } catch (error) {
         const message =
@@ -493,7 +558,7 @@ const PBSConfigContext =
       } finally {
         setIsSaving(false);
       }
-    }, [config]);
+    }, [config, persist]);
 
     const openConfigModal = useCallback(() => {
       setIsConfigModalOpen(true);
@@ -529,7 +594,7 @@ const PBSConfigContext =
       setIsConfigModalOpen(false);
 
       try {
-        await savePBSConfig(config);
+        await persist(config);
         setError(null);
         applyLanguage(config.preferences.language);
       } catch (error) {
@@ -539,7 +604,7 @@ const PBSConfigContext =
             : "Failed to save configuration"
         );
       }
-    }, [config, applyLanguage]);
+    }, [config, persist, applyLanguage]);
 
     const completeFirstTimeSetup = useCallback(async () => {
       try {
@@ -547,7 +612,7 @@ const PBSConfigContext =
           ? config
           : { ...config, setupCompleted: true };
 
-        await savePBSConfig(updatedConfig);
+        await persist(updatedConfig);
 
         if (!config.setupCompleted) {
           setConfig(updatedConfig);
@@ -566,7 +631,19 @@ const PBSConfigContext =
             : "Failed to complete initial setup."
         );
       }
-    }, [config, applyLanguage]);
+    }, [config, persist, applyLanguage]);
+
+    const expectedSource =
+      googleAuth.status === "signed-in" 
+        ? "synced" 
+        : googleAuth.status === "signed-out" 
+          ? "local" 
+          : configSource;
+
+    const isConfigReady = 
+      !isLoading && 
+      googleAuth.status !== "checking" && 
+      configSource === expectedSource;
 
     const value = useMemo(
       () => ({
@@ -575,6 +652,8 @@ const PBSConfigContext =
         isSaving,
         error,
         isSignedIn: googleAuth.status === "signed-in",
+        isConfigReady,
+        syncError,
         updatePreferences,
         updateProject,
         updateDefinitions,
@@ -594,6 +673,8 @@ const PBSConfigContext =
         isSaving,
         error,
         googleAuth.status,
+        isConfigReady,
+        syncError,
         updatePreferences,
         updateProject,
         updateDefinitions,

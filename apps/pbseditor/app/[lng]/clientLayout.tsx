@@ -1,12 +1,12 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { ROUTES as routes } from "@/config/routes";
-import { ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { Fragment, ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import { CookieBanner, CookieConsentProvider, Footer, MainLayoutWrapper, MainRefContext, Sidebar, TOCProvider } from "ui"; 
 import { menuItems } from "@/config/menuItems";
 import { PBSTOC } from "@/components/PBSTOC";
 import { AutoTOCWrapper } from "@/components/AutoTOCWrapper";
-import { PBSConfigProvider } from "@/providers/PBSConfigProvider";
+import { PBSConfigProvider, usePBSConfig } from "@/providers/PBSConfigProvider";
 import { ToastProvider } from "@/providers/ToastProvider";
 import ToastManager from "@/components/toasts/ToastManager";
 import { GoogleAuthProvider, useGoogleAuthContext } from "@/providers/GoogleAuthProvider";
@@ -17,6 +17,18 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
       <ClientLayoutContent>{children}</ClientLayoutContent>
     </GoogleAuthProvider>
   );
+}
+
+function ProjectScope({ children }: { children: ReactNode }) {
+  const { config, isConfigReady, syncError } = usePBSConfig();
+
+  if (!isConfigReady) {
+    return <p className="p-3 text-white">{syncError ?? "Loading..."}</p>;
+  }
+
+  return <Fragment key={config.activeProjectId ?? "local"}>
+    {children}
+  </Fragment>;
 }
 
 function ClientLayoutContent({ children}: { children: ReactNode }) {
@@ -83,7 +95,9 @@ function ClientLayoutContent({ children}: { children: ReactNode }) {
                     <div className="flex min-h-[calc(100dvh-168px)]">
                       <AutoTOCWrapper>
                         <Suspense>
-                          {children}
+                          <ProjectScope>
+                            {children}
+                          </ProjectScope>
                         </Suspense>
                       </AutoTOCWrapper>
                       <PBSTOC/>
