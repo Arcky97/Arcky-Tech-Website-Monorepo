@@ -13,6 +13,7 @@ env:
   DOCS_URL: ${{ vars.DOCS_URL }}
   DISCORD_URL: ${{ vars.DISCORD_URL }}
   DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+  PBSEDITOR_URL: ${{ vars.PBSEDITOR_URL }}
   API_KEY_WEBSITE: ${{ secrets.API_KEY_WEBSITE }}
   API_BASE_URL: ${{ secrets.API_BASE_URL }}
 
@@ -33,6 +34,7 @@ jobs:
           echo "docs url: $DOCS_URL"
           echo "discord url: $DISCORD_URL"
           echo "dashboard url: $DASHBOARD_URL"
+          echo "pbseditor url": $PBSEDITOR_URL
           echo "api url: $API_BASE_URL"
 
       - name: Debug API key
@@ -193,6 +195,7 @@ jobs:
             NEXT_PUBLIC_WEB_URL=${{ vars.WEB_URL }}
             NEXT_PUBLIC_DOCS_URL=${{ vars.DOCS_URL}}
             NEXT_PUBLIC_DISCORD_URL=${{ vars.DISCORD_URL }}
+            NEXT_PUBLIC_PBS_EDITOR_URL=${{ vars.PBSEDITOR_URL }}
           secrets: |
             API_KEY_WEBSITE=${{ secrets.API_KEY_WEBSITE }}
             API_BASE_URL=${{ secrets.API_BASE_URL }}
