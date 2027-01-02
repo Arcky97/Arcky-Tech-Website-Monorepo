@@ -65,11 +65,13 @@ export async function updateSyncedProject(
   projectId: string,
   updates: { name?: string; plugins?: PBSProjectPlugins; definitions?: PBSCustomDefinitions }
 ): Promise<SyncedProject | null> {
-  return unwrap(await fetch(`/api/pbs-editor/projects/${projectId}`, {
+  const project = await unwrap<SyncedProject>(await fetch(`/api/pbs-editor/projects/${projectId}`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify(updates)
   }));
+  if (!project) throw new ToastError("Failed to save the project.");
+  return project;
 }
 
 export async function deleteSyncedProject(
